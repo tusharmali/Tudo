@@ -41,10 +41,13 @@ function due(nowMin: number, targetMin: number): boolean {
   const diff = (((nowMin - targetMin) % 1440) + 1440) % 1440;
   return diff < WINDOW;
 }
-/** At or after a fixed daytime target today — forgiving of scheduler jitter, so a
- *  late poll still fires (once, thanks to the daily claim). */
-function atOrAfter(nowMin: number, targetMin: number): boolean {
-  return nowMin >= targetMin;
+const EMAIL_WINDOW = 20; // minutes — fire within this window just after a fixed target
+
+/** Within the window just after a fixed daytime target — so a precise cron fires
+ *  once at the intended time (via the daily claim), without a mid-day catch-up
+ *  blast if the scheduler happens to be wired up hours later. */
+function dueEmail(nowMin: number, targetMin: number): boolean {
+  return nowMin >= targetMin && nowMin < targetMin + EMAIL_WINDOW;
 }
 /** First call for this key today wins (marks it sent); later calls return false. */
 async function claim(key: string): Promise<boolean> {
@@ -92,8 +95,8 @@ export async function GET(req: Request) {
   }
 
   // ---------- daily email reminders ----------
-  const checkinDue = atOrAfter(nowMin, CHECKIN_EMAIL_MIN);
-  const updateDue = atOrAfter(nowMin, UPDATE_EMAIL_MIN);
+  const checkinDue = dueEmail(nowMin, CHECKIN_EMAIL_MIN);
+  const updateDue = dueEmail(nowMin, UPDATE_EMAIL_MIN);
   if ((checkinDue || updateDue) && emailConfigured()) {
     const checkedIn = new Set(active.filter((r) => r.checkIn).map((r) => r.userId));
 
