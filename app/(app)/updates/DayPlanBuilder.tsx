@@ -286,12 +286,6 @@ export default function DayPlanBuilder({
             </div>
           </div>
 
-          <label className="lbl">Week target</label>
-          <div className="row" style={{ gap: 8, marginBottom: 16 }}>
-            <input className="inp" value={wt} onChange={(e) => setWt(e.target.value)} placeholder="e.g. Phase 4 — Medication module" />
-            <button className="btn btn-ghost" onClick={saveWt} style={{ padding: "10px 14px" }}>Save</button>
-          </div>
-
           <div className="between" style={{ marginBottom: 6 }}>
             <label className="lbl" style={{ margin: 0 }}>Tasks for {selName}</label>
             {nodes.length > 1 && <span className="tiny faint">Drag ⠿ to reorder</span>}
@@ -336,6 +330,15 @@ export default function DayPlanBuilder({
               <button className="btn btn-primary" onClick={() => addTask()} disabled={!sel} style={{ whiteSpace: "nowrap" }}>＋ Add</button>
             </div>
             {parentId && <span className="tiny faint">Adding under “{nodes.find((n) => n.id === parentId)?.content.slice(0, 40)}” · <button className="linklike" type="button" onClick={() => setParentId("")}>make top-level</button></span>}
+          </div>
+
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
+            <label className="lbl">Week target for {selName}</label>
+            <p className="tiny faint" style={{ margin: "0 0 8px" }}>The weekly goal shown under this teammate in the plan — not a daily task.</p>
+            <div className="row" style={{ gap: 8 }}>
+              <input className="inp" value={wt} onChange={(e) => setWt(e.target.value)} placeholder="e.g. Phase 4 — Medication module" />
+              <button className="btn btn-ghost" onClick={saveWt} style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>Save target</button>
+            </div>
           </div>
         </div>
 
