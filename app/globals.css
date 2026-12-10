@@ -68,6 +68,99 @@
   color-scheme: dark;
 }
 
+/* ============================================================
+   Glass theme — a premium dark "liquid glass" skin (opt-in via
+   the Appearance picker). Ported from the Argent design system:
+   translucent panes over an ambient aurora, diagonal sheen,
+   hairline edges, specular highlights, deep soft shadows.
+   Everything is scoped under [data-theme="glass"] so light/dark
+   are untouched. Real backdrop-blur is reserved for the few
+   chrome surfaces (nav/bars/overlays); cards are "fake glass"
+   (translucent, no blur) to stay fast with many tiles on screen.
+   ============================================================ */
+:root[data-theme="glass"] {
+  --bg: #0a0a0d; --bg-mesh: #0f0f14;
+  --surface: rgba(28,28,35,.58); --surface-2: #1c1c23; --surface-3: #24242c;
+  --ink: #f3f2ee; --ink-soft: #c0bfb9; --ink-faint: #8a8a92;
+  --line: rgba(255,255,255,.12); --line-soft: rgba(255,255,255,.06);
+  --accent: #9aa0f0; --accent-ink: #b4b9f7;
+  --accent-wash: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-wash-2: color-mix(in srgb, var(--accent) 26%, transparent);
+  --mint: #6fcfb3; --mint-wash: rgba(111,207,179,.14);
+  --blush: #ec9bb4; --blush-wash: rgba(236,155,180,.14);
+  --peach: #e6b072; --peach-wash: rgba(230,176,114,.14);
+  --sky: #7db6ec; --sky-wash: rgba(125,182,236,.14);
+  --lilac: #b79be8; --lilac-wash: rgba(183,155,232,.14);
+  --good: #7fb79a; --warn: #ddb061; --bad: #e8899f;
+  --shadow-sm: 0 1px 0 rgba(255,255,255,.05) inset, 0 8px 24px -14px rgba(0,0,0,.6);
+  --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 50px -22px rgba(0,0,0,.6);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.08) inset, 0 40px 80px -26px rgba(0,0,0,.65);
+  --glass-sheen: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.015) 44%, transparent 70%);
+  --glass-edge: rgba(255,255,255,.14);
+  --glass-spec: inset 0 1px 0 rgba(255,255,255,.26);
+  color-scheme: dark;
+}
+:root[data-theme="glass"][data-accent="teal"]   { --accent: #5fc4a5; --accent-ink: #76d0b5; }
+:root[data-theme="glass"][data-accent="rose"]   { --accent: #ec9bb4; --accent-ink: #f0b3c5; }
+:root[data-theme="glass"][data-accent="amber"]  { --accent: #e6b072; --accent-ink: #eec28a; }
+:root[data-theme="glass"][data-accent="violet"] { --accent: #b79be8; --accent-ink: #c9b4ef; }
+:root[data-theme="glass"][data-accent="sky"]    { --accent: #7db6ec; --accent-ink: #9bc8f2; }
+
+/* Ambient aurora — fixed to the viewport, shows through the transparent
+   .app/.main/.canvas so glass surfaces have something to refract. */
+:root[data-theme="glass"] body {
+  background:
+    radial-gradient(72vw 60vh at 2% -14%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 56%),
+    radial-gradient(64vw 58vh at 112% -4%, rgba(86,116,226,.28), transparent 54%),
+    radial-gradient(78vw 66vh at 90% 118%, rgba(52,170,146,.24), transparent 60%),
+    radial-gradient(54vw 52vh at 52% 58%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Fake glass — translucent panes, no backdrop-filter (cheap, many on screen). */
+:root[data-theme="glass"] .card {
+  background: var(--glass-sheen), var(--surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-spec), 0 24px 60px -28px rgba(0,0,0,.7);
+}
+:root[data-theme="glass"] .icon-btn,
+:root[data-theme="glass"] .btn-ghost {
+  background: var(--glass-sheen), rgba(255,255,255,.045);
+  border: 1px solid var(--glass-edge); color: var(--ink);
+}
+:root[data-theme="glass"] .btn-ghost:not(:disabled):hover { background: var(--accent-wash); color: var(--accent-ink); }
+:root[data-theme="glass"] .qa-tile { background: var(--glass-sheen), rgba(255,255,255,.04); border-color: var(--glass-edge); }
+
+/* Real glass — backdrop-blur on the handful of chrome / overlay surfaces. */
+:root[data-theme="glass"] .topbar {
+  background: var(--glass-sheen), color-mix(in srgb, #14141a 68%, transparent);
+  border-bottom: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+}
+:root[data-theme="glass"] .sidebar {
+  background: var(--glass-sheen), color-mix(in srgb, #111117 60%, transparent);
+  border-right: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+}
+:root[data-theme="glass"] .mobilenav,
+:root[data-theme="glass"] .sheet {
+  background: var(--glass-sheen), color-mix(in srgb, #111117 72%, transparent);
+  border-color: var(--glass-edge);
+}
+:root[data-theme="glass"] .cmdk,
+:root[data-theme="glass"] .modal-card,
+:root[data-theme="glass"] .appear-pop {
+  background: var(--glass-sheen), color-mix(in srgb, #15151b 62%, transparent);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-spec), var(--shadow-lg);
+  -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+}
+
+/* The segmented "glass" theme control sits over a translucent surface, so give
+   the active chip a touch more body. */
+:root[data-theme="glass"] .seg4 button.on { background: rgba(255,255,255,.1); }
+
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; max-width: 100vw; }
@@ -307,6 +400,9 @@ button.mnav { border: 0; cursor: pointer; font-family: inherit; }
 .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: var(--surface-3); padding: 3px; border-radius: var(--r-pill); margin-bottom: 14px; }
 .seg3 button { padding: 7px 4px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; gap: 4px; }
 .seg3 button.on { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.seg4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; background: var(--surface-3); padding: 3px; border-radius: var(--r-md); margin-bottom: 14px; }
+.seg4 button { padding: 8px 4px; border-radius: var(--r-sm); font-size: 12px; font-weight: 600; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; gap: 4px; transition: background .15s, color .15s; }
+.seg4 button.on { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
 .swatches { display: flex; gap: 9px; flex-wrap: wrap; padding: 2px; }
 .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; position: relative; transition: transform .15s; }
 .swatch:hover { transform: scale(1.1); }

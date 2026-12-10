@@ -7,7 +7,7 @@ const ACCENTS = [
   { key: "rose", color: "#de7c9a" }, { key: "amber", color: "#cf8f4a" },
   { key: "violet", color: "#9b7ad6" }, { key: "sky", color: "#4f97d6" },
 ];
-type Mode = "system" | "light" | "dark";
+type Mode = "system" | "light" | "dark" | "glass";
 
 function applyTheme(mode: Mode) {
   const d = document.documentElement;
@@ -32,7 +32,7 @@ export default function Appearance({ variant = "button" }: { variant?: "button" 
   useEffect(() => {
     try {
       const t = localStorage.getItem("tudo-theme");
-      setMode(t === "light" || t === "dark" ? t : "system");
+      setMode(t === "light" || t === "dark" || t === "glass" ? t : "system");
       setAccent(localStorage.getItem("tudo-accent") || "indigo");
     } catch { /* ignore */ }
   }, []);
@@ -46,10 +46,10 @@ export default function Appearance({ variant = "button" }: { variant?: "button" 
   const controls = (
     <>
       <div className="appear-lbl">Theme</div>
-      <div className="seg3">
-        {(["system", "light", "dark"] as Mode[]).map((m) => (
+      <div className="seg4">
+        {(["system", "light", "dark", "glass"] as Mode[]).map((m) => (
           <button key={m} type="button" className={mode === m ? "on" : ""} onClick={() => { setMode(m); applyTheme(m); }}>
-            {m[0].toUpperCase() + m.slice(1)}
+            {m === "glass" ? "✦ Glass" : m[0].toUpperCase() + m.slice(1)}
           </button>
         ))}
       </div>
