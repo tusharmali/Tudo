@@ -1,0 +1,15 @@
+name = "tudo-reminders-cron"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Every 5 minutes. The endpoint decides what's actually due (10:35 & 19:00 IST,
+# plus per-person shift reminders) and dedupes to one send per person per day,
+# so a 5-minute poll keeps the fixed times precise and powers shift reminders.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+TUDO_CRON_URL = "https://hi-tudo.vercel.app/api/cron/reminders"
+
+# CRON_SECRET is a secret, not a var — set it with:
+#   npx wrangler secret put CRON_SECRET
