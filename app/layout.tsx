@@ -44,8 +44,10 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-// Set the theme before paint to avoid a light/dark flash on first load.
-const themeInit = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('tudo-theme');if(t!=='light'&&t!=='dark'&&t!=='glass'){t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}d.setAttribute('data-theme',t);var a=localStorage.getItem('tudo-accent');if(a&&a!=='indigo'){d.setAttribute('data-accent',a);}}catch(e){}})();`;
+// Set the theme before paint to avoid a flash on first load. Default is Glass
+// (the team default) — only "system" follows the OS, and light/dark/glass are
+// honoured when explicitly chosen; anything else (incl. no saved choice) = glass.
+const themeInit = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('tudo-theme');if(t==='system'){t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}else if(t!=='light'&&t!=='dark'&&t!=='glass'){t='glass';}d.setAttribute('data-theme',t);var a=localStorage.getItem('tudo-accent');if(a&&a!=='indigo'){d.setAttribute('data-accent',a);}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

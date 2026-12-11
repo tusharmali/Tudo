@@ -13,7 +13,9 @@ function applyTheme(mode: Mode) {
   const d = document.documentElement;
   const t = mode === "system" ? (window.matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light") : mode;
   d.setAttribute("data-theme", t);
-  try { if (mode === "system") localStorage.removeItem("tudo-theme"); else localStorage.setItem("tudo-theme", mode); } catch { /* ignore */ }
+  // Store every choice explicitly, "system" included — so an absent value means
+  // "no choice yet" and falls through to the Glass default (see layout themeInit).
+  try { localStorage.setItem("tudo-theme", mode); } catch { /* ignore */ }
 }
 function applyAccent(a: string) {
   const d = document.documentElement;
@@ -25,14 +27,14 @@ function applyAccent(a: string) {
 
 export default function Appearance({ variant = "button" }: { variant?: "button" | "sheet" }) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("system");
+  const [mode, setMode] = useState<Mode>("glass");
   const [accent, setAccent] = useState("indigo");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
       const t = localStorage.getItem("tudo-theme");
-      setMode(t === "light" || t === "dark" || t === "glass" ? t : "system");
+      setMode(t === "system" || t === "light" || t === "dark" || t === "glass" ? t : "glass");
       setAccent(localStorage.getItem("tudo-accent") || "indigo");
     } catch { /* ignore */ }
   }, []);
