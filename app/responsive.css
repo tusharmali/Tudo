@@ -224,3 +224,56 @@ body {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 90%, transparent);
   }
 }
+
+/* ============================================================
+   Native-feel pass v2 — the finer tells that separate an app
+   from a website: chrome you cannot text-select, dialogs that
+   rise as bottom sheets, a press that answers every tap, and
+   no desktop scrollbars on the phone.
+   ============================================================ */
+
+/* App chrome shouldn't be selectable text — long-pressing a nav item or a
+   header on a phone should never pop the "copy / select" bubble. Content
+   (messages, task text, updates) stays selectable. */
+.sidebar, .side-brand, .nav-label, .nav-item, .mnav, .tb-title, .tb-sub,
+.topbar h2, .topbar .sub, .seg3 button, .seg4 button, .tabs, .stat .k, .stat .d,
+.nav-badge, .mnav-badge, .bell-all, .ptr, .avatar {
+  -webkit-user-select: none; user-select: none;
+}
+
+/* A press that answers back. On touch devices, every tappable surface dips
+   slightly under the finger so the UI feels physical, not like a web link. */
+@media (hover: none) and (pointer: coarse) {
+  .card.hover:active, .stat:active, .qa-tile:active, .nav-item:active,
+  .bell-item-btn:active, .cmdk-item:active, .swatch:active, .pill:active,
+  .rl-item:active, .chat-li:active, .seg3 button:active, .seg4 button:active {
+    transform: scale(.975);
+    transition: transform .06s ease;
+  }
+}
+
+/* Bottom-sheet dialogs on phones — a centered modal reads as a website popup;
+   a sheet that rises from the bottom edge (thumb-reachable) reads as an app. */
+@media (max-width: 560px) {
+  .modal-back { align-items: flex-end; padding: 0; }
+  .modal-card {
+    max-width: 100%; max-height: 92vh;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    animation: sheet-up .26s cubic-bezier(.22,.61,.36,1);
+  }
+}
+
+/* No persistent desktop scrollbar on the phone — content scrolls clean like a
+   native list (momentum + overscroll containment are already set globally). */
+@media (max-width: 900px) {
+  .main::-webkit-scrollbar, .canvas::-webkit-scrollbar,
+  .sheet::-webkit-scrollbar, .tabs::-webkit-scrollbar { width: 0; height: 0; }
+  .main, .canvas { scrollbar-width: none; }
+}
+
+/* Installed-PWA niceties: with no browser chrome, give the app-bar a touch
+   more presence so it reads as the real top of the screen. */
+@media (display-mode: standalone) {
+  .topbar { box-shadow: 0 1px 0 var(--line); }
+}
