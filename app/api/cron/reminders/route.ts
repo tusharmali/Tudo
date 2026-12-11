@@ -82,13 +82,13 @@ export async function GET(req: Request) {
       if (inMin >= 0) {
         const target = (inMin - 30 + 1440) % 1440;
         if (due(nowMin, target) && (await claim(`remind:in:${u.id}:${date}`))) {
-          await notifyUser(u.id, "⏰ Shift starting soon", `Your shift starts at ${u.shiftIn} — remember to check in.`, "system", "/attendance");
+          await notifyUser(u.id, "⏰ Shift starting soon", "Your shift's about to start — remember to check in on Tudo.", "system", "/attendance");
           sent.push(`in:${u.handle}`);
         }
       }
       // at sign-out → checkout buzzer, but only for someone still on shift
       if (outMin >= 0 && onShift.has(u.id) && due(nowMin, outMin) && (await claim(`remind:out:${u.id}:${date}`))) {
-        await notifyUser(u.id, "🔔 Time to check out", `Your shift ends at ${u.shiftOut}. Don't forget to check out.`, "system", "/attendance");
+        await notifyUser(u.id, "🔔 Time to check out", "Wrapping up for the day? Don't forget to check out on Tudo before you leave.", "system", "/attendance");
         sent.push(`out:${u.handle}`);
       }
     }
