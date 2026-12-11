@@ -26,6 +26,8 @@ function rowToUser(r: Row): User {
     remote: r.remote || "",
     shiftIn: r.shiftIn || "",
     shiftOut: r.shiftOut || "",
+    birthday: r.birthday || "",
+    joinedOn: r.joinedOn || "",
   };
 }
 
@@ -124,6 +126,27 @@ export async function setName(userId: string, name: string): Promise<void> {
 /** Self: set (or clear) your display picture — a compact data URL. */
 export async function setAvatar(userId: string, avatar: string): Promise<void> {
   const changed = await updateWhere("Users", (r) => r.id === userId, { avatar });
+  if (!changed) throw new Error("User not found.");
+}
+
+/** Self: set (or clear) your birthday as MM-DD (no year, for privacy). */
+export async function setBirthday(userId: string, birthday: string): Promise<void> {
+  const clean = (birthday || "").trim();
+  if (clean && !/^\d{2}-\d{2}$/.test(clean)) throw new Error("Birthday must look like MM-DD.");
+  if (clean) {
+    const [mm, dd] = clean.split("-").map(Number);
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) throw new Error("That isn't a valid date.");
+  }
+  const changed = await updateWhere("Users", (r) => r.id === userId, { birthday: clean });
+  if (!changed) throw new Error("User not found.");
+}
+
+/** Self: set (or clear) your start date as YYYY-MM-DD (for work anniversaries). */
+export async function setJoinedOn(userId: string, joinedOn: string): Promise<void> {
+  const clean = (joinedOn || "").trim();
+  if (clean && !/^\d{4}-\d{2}-\d{2}$/.test(clean)) throw new Error("Start date must be a real date.");
+  if (clean && clean > new Date().toISOString().slice(0, 10)) throw new Error("Start date can't be in the future.");
+  const changed = await updateWhere("Users", (r) => r.id === userId, { joinedOn: clean });
   if (!changed) throw new Error("User not found.");
 }
 

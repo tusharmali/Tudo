@@ -16,8 +16,10 @@ import { listBreaks, openBreakFor } from "@/lib/breaks";
 import { getSettings } from "@/lib/settings";
 import { listUsers } from "@/lib/users";
 import { streakStats, whatMovedToday } from "@/lib/engagement";
+import { upcomingCelebrations } from "@/lib/celebrations";
 import DashboardPolls from "./DashboardPolls";
 import StreakCard from "./StreakCard";
+import CelebrationsCard from "./CelebrationsCard";
 import BreakControl from "@/components/BreakControl";
 import type { User } from "@/lib/types";
 
@@ -49,6 +51,9 @@ export default async function DashboardPage() {
 
   // Team pulse — real output today (tasks wrapped + kudos), shown to everyone.
   const pulse = await whatMovedToday(allUsers.map((u) => ({ id: u.id, name: u.name })), date);
+
+  // Upcoming birthdays & work anniversaries (next 7 days), shown to everyone.
+  const celebrations = upcomingCelebrations(allUsers, date, 7);
 
   // Break state for the shift break widget (only while on shift).
   const breaksToday = myBreaks.length;
@@ -301,6 +306,9 @@ export default async function DashboardPage() {
             </Link>
           </div>
         )}
+
+        {/* ---------- Celebrations — everyone, both views (only when any) ---------- */}
+        <CelebrationsCard items={celebrations} />
 
         {/* ---------- Team pulse — everyone, both views ---------- */}
         <TeamPulse items={pulse.items} doneCount={pulse.doneCount} kudoCount={pulse.kudoCount} />

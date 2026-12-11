@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { changeMyPasswordAction, resetPasswordAction, updateMyNameAction, updateMyAvatarAction } from "@/app/actions/account";
+import { changeMyPasswordAction, resetPasswordAction, updateMyNameAction, updateMyAvatarAction, updateMyDatesAction } from "@/app/actions/account";
 import Avatar, { avatarSrc } from "@/components/Avatar";
 import { toast } from "@/components/Toaster";
 
 type Lite = { id: string; name: string; email: string };
-type Me = { id: string; name: string; color: string; avatar: string; role: string };
+type Me = { id: string; name: string; color: string; avatar: string; role: string; birthday: string; joinedOn: string };
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Read a file straight to a data URL, no re-encoding (keeps GIF animation). */
 function fileToDataUrl(file: File): Promise<string> {
@@ -150,6 +152,70 @@ function ProfileCard({ me }: { me: Me }) {
   );
 }
 
+/** "About you" — birthday (MM-DD) + start date, so the team can celebrate. */
+function AboutYouCard({ me }: { me: Me }) {
+  const router = useRouter();
+  const [bm, setBm] = useState(me.birthday ? me.birthday.slice(0, 2) : "");
+  const [bd, setBd] = useState(me.birthday ? me.birthday.slice(3, 5) : "");
+  const [joined, setJoined] = useState(me.joinedOn || "");
+  const [busy, setBusy] = useState(false);
+  const today = new Date().toISOString().slice(0, 10);
+
+  async function save() {
+    if ((bm && !bd) || (!bm && bd)) {
+      toast("Pick both a month and a day for your birthday");
+      return;
+    }
+    const birthday = bm && bd ? `${bm}-${bd}` : "";
+    setBusy(true);
+    const r = await updateMyDatesAction({ birthday, joinedOn: joined });
+    if (r.ok) {
+      toast(r.message || "Saved");
+      router.refresh();
+    } else toast(r.error || "Error");
+    setBusy(false);
+  }
+
+  return (
+    <div className="card pad">
+      <h3 className="sec" style={{ marginBottom: 4 }}>About you</h3>
+      <p className="muted tiny" style={{ margin: "0 0 14px" }}>
+        Share these and the team gets a little nudge to celebrate you. Your birth year stays private.
+      </p>
+
+      <label className="lbl">Birthday</label>
+      <div className="row" style={{ gap: 8, marginBottom: 12 }}>
+        <select className="inp" value={bm} onChange={(e) => setBm(e.target.value)} style={{ flex: 1 }}>
+          <option value="">Month</option>
+          {MONTHS.map((m, i) => (
+            <option key={m} value={String(i + 1).padStart(2, "0")}>{m}</option>
+          ))}
+        </select>
+        <select className="inp" value={bd} onChange={(e) => setBd(e.target.value)} style={{ flex: 1 }}>
+          <option value="">Day</option>
+          {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
+            <option key={d} value={d}>{Number(d)}</option>
+          ))}
+        </select>
+      </div>
+
+      <label className="lbl">With us since</label>
+      <input
+        className="inp"
+        type="date"
+        value={joined}
+        max={today}
+        onChange={(e) => setJoined(e.target.value)}
+        style={{ marginBottom: 14 }}
+      />
+
+      <button className="btn btn-primary btn-block" type="button" onClick={save} disabled={busy}>
+        {busy ? "Saving…" : "Save"}
+      </button>
+    </div>
+  );
+}
+
 export default function AccountClient({ me, isAdmin, users }: { me: Me; isAdmin: boolean; users: Lite[] }) {
   const [cur, setCur] = useState("");
   const [nw, setNw] = useState("");
@@ -197,6 +263,8 @@ export default function AccountClient({ me, isAdmin, users }: { me: Me; isAdmin:
   return (
     <div className="grid g-2" style={{ alignItems: "start" }}>
       <ProfileCard me={me} />
+
+      <AboutYouCard me={me} />
 
       <div className="card pad">
         <h3 className="sec" style={{ marginBottom: 4 }}>

@@ -15,6 +15,8 @@ export interface User {
   remote?: string; // "true" = remote/WFH worker: checks in from anywhere, marked WFH
   shiftIn?: string; // HH:MM expected sign-in time (for reminders), "" = unset
   shiftOut?: string; // HH:MM expected sign-out time (for reminders), "" = unset
+  birthday?: string; // MM-DD (no year, for privacy), "" = unset
+  joinedOn?: string; // YYYY-MM-DD start date (for work anniversaries), "" = unset
 }
 
 /** The compact user object stored inside the signed session cookie. */

@@ -316,6 +316,14 @@ select.inp { cursor: pointer; }
   .streak-big { font-size: 34px; }
 }
 
+/* ---------- Celebrations card (dashboard) ---------- */
+.celeb-list { display: flex; flex-direction: column; gap: 8px; }
+.celeb-row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line-soft); }
+.celeb-row.today { background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.celeb-body { min-width: 0; flex: 1; }
+.celeb-text { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.celeb-sub { font-size: 11.5px; color: var(--ink-faint); margin-top: 1px; }
+
 .bell-menu { position: absolute; top: 46px; right: 0; width: 340px; max-width: 88vw; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); z-index: 60; overflow: hidden; animation: fadeup .25s ease both; display: flex; flex-direction: column; max-height: min(70vh, 480px); }
 .bell-menu .bh { flex: none; padding: 13px 16px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; font-family: var(--round); }
 .bell-menu .bl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
