@@ -33,10 +33,11 @@ export type SheetName =
   | "Kudos"
   | "Shoots"
   | "Milestones"
+  | "Moods"
   | "AuditLog";
 
 export const SCHEMA: Record<SheetName, string[]> = {
-  Users: ["id", "name", "handle", "email", "passwordHash", "role", "department", "manageDepts", "avatarColor", "avatar", "phone", "status", "remote", "shiftIn", "shiftOut", "createdAt"],
+  Users: ["id", "name", "handle", "email", "passwordHash", "role", "department", "manageDepts", "avatarColor", "avatar", "phone", "status", "remote", "shiftIn", "shiftOut", "birthday", "joinedOn", "gender", "anniversary", "bloodGroup", "emergencyName", "emergencyPhone", "createdAt"],
   Attendance: ["id", "userId", "date", "checkIn", "checkOut", "type", "status", "lat", "lng", "accuracy", "distanceM", "notes"],
   AttendanceConfig: ["key", "value"],
   LeaveRequests: ["id", "userId", "type", "fromDate", "toDate", "reason", "half", "status", "decidedBy", "decidedAt", "createdAt"],
@@ -65,6 +66,7 @@ export const SCHEMA: Record<SheetName, string[]> = {
   Kudos: ["id", "fromUserId", "toUserId", "category", "message", "createdAt"],
   Shoots: ["id", "client", "title", "date", "status", "assigneeId", "notes", "createdBy", "createdAt"],
   Milestones: ["id", "userId", "title", "targetDate", "status", "notes", "createdBy", "createdAt"],
+  Moods: ["id", "userId", "date", "mood", "updatedAt"],
   AuditLog: ["id", "actorId", "actorName", "category", "action", "detail", "createdAt"],
 };
 
