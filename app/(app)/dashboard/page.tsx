@@ -17,9 +17,12 @@ import { getSettings } from "@/lib/settings";
 import { listUsers } from "@/lib/users";
 import { streakStats, whatMovedToday } from "@/lib/engagement";
 import { upcomingCelebrations } from "@/lib/celebrations";
+import { moodFor, teamMoodPulse } from "@/lib/mood";
 import DashboardPolls from "./DashboardPolls";
 import StreakCard from "./StreakCard";
 import CelebrationsCard from "./CelebrationsCard";
+import MoodCheck from "./MoodCheck";
+import TeamMood from "./TeamMood";
 import BreakControl from "@/components/BreakControl";
 import type { User } from "@/lib/types";
 
@@ -31,7 +34,7 @@ export default async function DashboardPage() {
   const isAdmin = isManager(user.role);
   const date = todayStr();
 
-  const [settings, myAtt, myLeave, myTasks, notifs, releases, myExempt, polls, votes, myBreaks, openBreak, allUsers, sstats] =
+  const [settings, myAtt, myLeave, myTasks, notifs, releases, myExempt, polls, votes, myBreaks, openBreak, allUsers, sstats, myMood] =
     await Promise.all([
       getSettings(),
       getCurrentShift(user.sub),
@@ -46,6 +49,7 @@ export default async function DashboardPage() {
       openBreakFor(user.sub),
       listUsers(),
       streakStats(user.sub, date),
+      moodFor(user.sub, date),
     ]);
   const streak = { days: sstats.current, todayDone: sstats.todayDone };
 
@@ -148,8 +152,10 @@ export default async function DashboardPage() {
   let totalUsers = 0;
   let pending = 0;
   let roster: { u: User; state: string }[] = [];
+  let teamMood: Awaited<ReturnType<typeof teamMoodPulse>> | null = null;
   if (isAdmin) {
     const [todayAtt, approved, pend] = await Promise.all([listActiveForToday(), listApprovedForDate(date), listPending()]);
+    teamMood = await teamMoodPulse(new Set(allUsers.map((u) => u.id)), date);
     const users = allUsers;
     totalUsers = users.length;
     pending = pend.length;
@@ -256,6 +262,20 @@ export default async function DashboardPage() {
 
           {card4}
         </div>
+
+        {/* ---------- My view: 1-tap mood check (once checked in) ---------- */}
+        {myAtt?.checkIn && !myLeave.onLeave && (
+          <div className="dm-me" style={{ marginBottom: 18 }}>
+            <MoodCheck current={myMood} />
+          </div>
+        )}
+
+        {/* ---------- Whole team view: anonymized team mood (managers) ---------- */}
+        {isAdmin && teamMood && (
+          <div className="dm-all">
+            <TeamMood pulse={teamMood} />
+          </div>
+        )}
 
         {/* ---------- My view: streak, badges & 13-week heatmap ---------- */}
         <div className="dm-me" style={{ marginBottom: 18 }}>
