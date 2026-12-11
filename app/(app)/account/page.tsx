@@ -27,6 +27,12 @@ export default async function AccountPage() {
         role,
         birthday: me?.birthday || "",
         joinedOn: me?.joinedOn || "",
+        gender: me?.gender || "",
+        anniversary: me?.anniversary || "",
+        phone: me?.phone || "",
+        bloodGroup: me?.bloodGroup || "",
+        emergencyName: me?.emergencyName || "",
+        emergencyPhone: me?.emergencyPhone || "",
       }}
       isAdmin={isAdmin}
       users={lite}

@@ -23,6 +23,7 @@ import StreakCard from "./StreakCard";
 import CelebrationsCard from "./CelebrationsCard";
 import MoodCheck from "./MoodCheck";
 import TeamMood from "./TeamMood";
+import ProfileNudge from "./ProfileNudge";
 import BreakControl from "@/components/BreakControl";
 import type { User } from "@/lib/types";
 
@@ -58,6 +59,16 @@ export default async function DashboardPage() {
 
   // Upcoming birthdays & work anniversaries (next 7 days), shown to everyone.
   const celebrations = upcomingCelebrations(allUsers, date, 7);
+
+  // Profile-completion nudge — the key basics everyone should have on file.
+  const meRec = allUsers.find((u) => u.id === user.sub);
+  const missingBasics: string[] = [];
+  if (meRec) {
+    if (!meRec.gender) missingBasics.push("gender");
+    if (!meRec.birthday) missingBasics.push("birthday");
+    if (!meRec.phone) missingBasics.push("phone");
+    if (!meRec.emergencyPhone) missingBasics.push("emergency contact");
+  }
 
   // Break state for the shift break widget (only while on shift).
   const breaksToday = myBreaks.length;
@@ -214,6 +225,8 @@ export default async function DashboardPage() {
       )}
 
       {pollCards.length > 0 && <DashboardPolls polls={pollCards} />}
+
+      <ProfileNudge missing={missingBasics} />
 
       {isAdmin && <DashModeToggle />}
 

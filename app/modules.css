@@ -316,6 +316,16 @@ select.inp { cursor: pointer; }
   .streak-big { font-size: 34px; }
 }
 
+/* ---------- Profile-completion nudge (dashboard) ---------- */
+.profile-nudge { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 18px; border-radius: var(--r-md); background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .2s; }
+.profile-nudge:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.pn-emoji { font-size: 24px; line-height: 1; flex: none; }
+.pn-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pn-title { font-weight: 700; font-size: 14.5px; font-family: var(--round); }
+.pn-sub { font-size: 12.5px; color: var(--ink-soft); }
+.pn-cta { flex: none; }
+@media (max-width: 560px) { .pn-cta { display: none; } }
+
 /* ---------- Mood check (dashboard) ---------- */
 .mood-q { font-weight: 650; font-size: 15px; margin-bottom: 12px; }
 .mood-row { display: flex; gap: 8px; flex-wrap: wrap; }

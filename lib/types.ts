@@ -17,6 +17,11 @@ export interface User {
   shiftOut?: string; // HH:MM expected sign-out time (for reminders), "" = unset
   birthday?: string; // MM-DD (no year, for privacy), "" = unset
   joinedOn?: string; // YYYY-MM-DD start date (for work anniversaries), "" = unset
+  gender?: string; // "male" | "female" | "other" | "na" (prefer not to say), "" = unset
+  anniversary?: string; // MM-DD wedding anniversary (if married), "" = unset
+  bloodGroup?: string; // e.g. "O+", "" = unset
+  emergencyName?: string; // emergency contact name, "" = unset
+  emergencyPhone?: string; // emergency contact phone, "" = unset
 }
 
 /** The compact user object stored inside the signed session cookie. */

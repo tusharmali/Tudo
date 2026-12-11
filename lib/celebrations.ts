@@ -11,10 +11,10 @@ export interface Celebration {
   name: string;
   avatar: string;
   color: string;
-  type: "birthday" | "anniversary";
+  type: "birthday" | "anniversary" | "wedding";
   date: string; // the upcoming occurrence, YYYY-MM-DD
   inDays: number; // 0 = today, 1 = tomorrow …
-  years?: number; // anniversary only (≥ 1)
+  years?: number; // work anniversary only (≥ 1)
 }
 
 /** YYYY-MM-DD shifted by whole days (UTC-anchored, calendar-stable). */
@@ -31,7 +31,7 @@ function isLeap(year: number): boolean {
 /** Birthdays + anniversaries falling within the next `daysAhead` days (today
  *  included), soonest first. A Feb-29 birthday lands on Feb-28 in common years. */
 export function upcomingCelebrations(
-  users: Pick<User, "id" | "name" | "avatar" | "avatarColor" | "birthday" | "joinedOn">[],
+  users: Pick<User, "id" | "name" | "avatar" | "avatarColor" | "birthday" | "joinedOn" | "anniversary">[],
   today = todayStr(),
   daysAhead = 7,
 ): Celebration[] {
@@ -53,6 +53,20 @@ export function upcomingCelebrations(
           avatar: u.avatar || "",
           color: u.avatarColor || "#7178DD",
           type: "birthday",
+          date,
+          inDays: d,
+        });
+      }
+
+      // Wedding anniversary (MM-DD, year-agnostic).
+      const wed = (u.anniversary || "").trim();
+      if (wed && (wed === md || (feb28 && wed === "02-29"))) {
+        out.push({
+          userId: u.id,
+          name: u.name,
+          avatar: u.avatar || "",
+          color: u.avatarColor || "#7178DD",
+          type: "wedding",
           date,
           inDays: d,
         });

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser, requireManager } from "@/lib/dal";
-import { setPassword, verifyAndSetPassword, getUserById, setName, setAvatar, setBirthday, setJoinedOn } from "@/lib/users";
+import { setPassword, verifyAndSetPassword, getUserById, setName, setAvatar, setProfileBasics, type ProfileBasics } from "@/lib/users";
 import { putAvatar, deleteObject, storageReady } from "@/lib/storage";
 import { assertCanModify } from "@/lib/owner";
 import { logAction } from "@/lib/audit";
@@ -65,12 +65,11 @@ export async function updateMyAvatarAction(input: { dataUrl: string }): Promise<
   }
 }
 
-export async function updateMyDatesAction(input: { birthday: string; joinedOn: string }): Promise<Res> {
+export async function updateMyProfileAction(input: ProfileBasics): Promise<Res> {
   try {
     const u = await requireUser();
-    await setBirthday(u.sub, input.birthday || "");
-    await setJoinedOn(u.sub, input.joinedOn || "");
-    await logAction(u, "Account", "Updated their celebration dates", "");
+    await setProfileBasics(u.sub, input);
+    await logAction(u, "Account", "Updated their profile details", "");
     revalidatePath("/account");
     revalidatePath("/dashboard");
     return { ok: true, message: "Saved ✓" };

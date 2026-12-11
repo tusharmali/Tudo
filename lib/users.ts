@@ -28,6 +28,11 @@ function rowToUser(r: Row): User {
     shiftOut: r.shiftOut || "",
     birthday: r.birthday || "",
     joinedOn: r.joinedOn || "",
+    gender: r.gender || "",
+    anniversary: r.anniversary || "",
+    bloodGroup: r.bloodGroup || "",
+    emergencyName: r.emergencyName || "",
+    emergencyPhone: r.emergencyPhone || "",
   };
 }
 
@@ -129,24 +134,62 @@ export async function setAvatar(userId: string, avatar: string): Promise<void> {
   if (!changed) throw new Error("User not found.");
 }
 
-/** Self: set (or clear) your birthday as MM-DD (no year, for privacy). */
-export async function setBirthday(userId: string, birthday: string): Promise<void> {
-  const clean = (birthday || "").trim();
-  if (clean && !/^\d{2}-\d{2}$/.test(clean)) throw new Error("Birthday must look like MM-DD.");
-  if (clean) {
-    const [mm, dd] = clean.split("-").map(Number);
-    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) throw new Error("That isn't a valid date.");
-  }
-  const changed = await updateWhere("Users", (r) => r.id === userId, { birthday: clean });
-  if (!changed) throw new Error("User not found.");
+const GENDERS = new Set(["male", "female", "other", "na"]);
+const BLOOD_GROUPS = new Set(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]);
+
+/** Validate an optional MM-DD, returning the clean value or throwing. */
+function cleanMonthDay(v: string | undefined, label: string): string {
+  const clean = (v || "").trim();
+  if (!clean) return "";
+  if (!/^\d{2}-\d{2}$/.test(clean)) throw new Error(`${label} must look like MM-DD.`);
+  const [mm, dd] = clean.split("-").map(Number);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) throw new Error(`That isn't a valid ${label.toLowerCase()}.`);
+  return clean;
 }
 
-/** Self: set (or clear) your start date as YYYY-MM-DD (for work anniversaries). */
-export async function setJoinedOn(userId: string, joinedOn: string): Promise<void> {
-  const clean = (joinedOn || "").trim();
-  if (clean && !/^\d{4}-\d{2}-\d{2}$/.test(clean)) throw new Error("Start date must be a real date.");
-  if (clean && clean > new Date().toISOString().slice(0, 10)) throw new Error("Start date can't be in the future.");
-  const changed = await updateWhere("Users", (r) => r.id === userId, { joinedOn: clean });
+export interface ProfileBasics {
+  birthday?: string; // MM-DD
+  anniversary?: string; // MM-DD
+  joinedOn?: string; // YYYY-MM-DD
+  gender?: string; // male|female|other|na
+  phone?: string;
+  bloodGroup?: string;
+  emergencyName?: string;
+  emergencyPhone?: string;
+}
+
+/** Self: set the "basic details" on your own profile. Every field is optional;
+ *  pass "" to clear one. Only the keys provided are touched. */
+export async function setProfileBasics(userId: string, input: ProfileBasics): Promise<void> {
+  const patch: Row = {};
+
+  if (input.birthday !== undefined) patch.birthday = cleanMonthDay(input.birthday, "Birthday");
+  if (input.anniversary !== undefined) patch.anniversary = cleanMonthDay(input.anniversary, "Anniversary");
+
+  if (input.joinedOn !== undefined) {
+    const j = (input.joinedOn || "").trim();
+    if (j && !/^\d{4}-\d{2}-\d{2}$/.test(j)) throw new Error("Start date must be a real date.");
+    if (j && j > new Date().toISOString().slice(0, 10)) throw new Error("Start date can't be in the future.");
+    patch.joinedOn = j;
+  }
+
+  if (input.gender !== undefined) {
+    const g = (input.gender || "").trim().toLowerCase();
+    if (g && !GENDERS.has(g)) throw new Error("Pick a valid option for gender.");
+    patch.gender = g;
+  }
+
+  if (input.bloodGroup !== undefined) {
+    const b = (input.bloodGroup || "").trim().toUpperCase();
+    if (b && !BLOOD_GROUPS.has(b)) throw new Error("Pick a valid blood group.");
+    patch.bloodGroup = b;
+  }
+
+  if (input.phone !== undefined) patch.phone = (input.phone || "").trim().slice(0, 20);
+  if (input.emergencyName !== undefined) patch.emergencyName = (input.emergencyName || "").trim().slice(0, 60);
+  if (input.emergencyPhone !== undefined) patch.emergencyPhone = (input.emergencyPhone || "").trim().slice(0, 20);
+
+  const changed = await updateWhere("Users", (r) => r.id === userId, patch);
   if (!changed) throw new Error("User not found.");
 }
 
