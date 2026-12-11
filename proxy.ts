@@ -8,9 +8,10 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAME, verifySession } from "@/lib/session";
 
-// "/zoxo" holds the Zoxo extension's privacy policy, which the Chrome Web Store
-// requires to be publicly reachable without signing in.
-const PUBLIC_PATHS = ["/login", "/zoxo"];
+// "/forgot" is the self-service password-reset flow — a locked-out user must be
+// able to reach it without signing in. "/zoxo" holds the Zoxo extension's privacy
+// policy, which the Chrome Web Store requires to be publicly reachable.
+const PUBLIC_PATHS = ["/login", "/forgot", "/zoxo"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

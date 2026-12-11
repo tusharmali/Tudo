@@ -216,6 +216,7 @@ a { color: var(--accent-ink); text-decoration: none; }
 .field input { width: 100%; padding: 12px 14px; border-radius: var(--r-sm); border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 14.5px; transition: border-color .2s, box-shadow .2s; }
 .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-wash); }
 .form-error { background: var(--blush-wash); color: var(--bad); font-size: 13px; font-weight: 550; padding: 10px 13px; border-radius: var(--r-sm); margin: 4px 0 6px; }
+.form-ok { background: var(--mint-wash); color: var(--good); font-size: 13px; font-weight: 550; padding: 10px 13px; border-radius: var(--r-sm); margin: 4px 0 16px; }
 
 /* ---------- App shell ---------- */
 .app { display: grid; grid-template-columns: 246px 1fr; min-height: 100vh; }

@@ -7,6 +7,7 @@ import type { SessionUser } from "./types";
 
 export const COOKIE_NAME = "tudo_session";
 export const PENDING_COOKIE = "tudo_2fa"; // short-lived: an in-progress 2FA challenge
+export const RESET_COOKIE = "tudo_reset"; // short-lived: an in-progress password reset
 export const TRUST_COOKIE = "tudo_trust"; // long-lived: this device is remembered
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 export const TRUST_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -44,6 +45,22 @@ export async function verifyPending(token: string): Promise<{ sub: string; email
   try {
     const { payload } = await jwtVerify(token, secret());
     if (payload.kind !== "pending") return null;
+    return { sub: String(payload.sub), email: String(payload.email) };
+  } catch {
+    return null;
+  }
+}
+
+/** A short-lived token proving which account a password reset is in progress for
+ *  (bound after the email is confirmed to exist; the reset code is checked
+ *  separately). The account to reset comes from here, never from a form field. */
+export async function signReset(sub: string, email: string): Promise<string> {
+  return new SignJWT({ sub, email, kind: "reset" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("10m").sign(secret());
+}
+export async function verifyReset(token: string): Promise<{ sub: string; email: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    if (payload.kind !== "reset") return null;
     return { sub: String(payload.sub), email: String(payload.email) };
   } catch {
     return null;

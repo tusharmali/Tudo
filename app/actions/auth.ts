@@ -2,22 +2,25 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { findUserByEmail, getUserById } from "@/lib/users";
+import { findUserByEmail, getUserById, setPassword } from "@/lib/users";
 import { verifyPassword } from "@/lib/auth";
 import {
   signSession,
   signPending,
   verifyPending,
+  signReset,
+  verifyReset,
   signTrust,
   verifyTrust,
   COOKIE_NAME,
   PENDING_COOKIE,
+  RESET_COOKIE,
   TRUST_COOKIE,
   TRUST_MAX_AGE,
   cookieOptions,
 } from "@/lib/session";
-import { twofaEnabled, issueCode, verifyCode } from "@/lib/twofa";
-import { sendEmail, otpEmailHtml } from "@/lib/email";
+import { twofaEnabled, issueCode, verifyCode, issueResetCode, verifyResetCode } from "@/lib/twofa";
+import { sendEmail, otpEmailHtml, resetEmailHtml } from "@/lib/email";
 import type { User } from "@/lib/types";
 
 export type LoginState = { error?: string; twofa?: boolean; email?: string } | undefined;
@@ -108,4 +111,68 @@ export async function verifyOtp(_prev: LoginState, formData: FormData): Promise<
 export async function logout() {
   (await cookies()).set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
   redirect("/login");
+}
+
+// ---------------------------------------------------------------------------
+// Self-service password reset (for a locked-out user). Mirrors the 2FA email-
+// code flow: request a code by email, then enter the code + a new password.
+// ---------------------------------------------------------------------------
+
+export type ResetState = { error?: string; sent?: boolean; email?: string } | undefined;
+
+/** Step 1: email a reset code. Always reports success (never reveals whether the
+ *  email is registered); the code + reset cookie are only issued on a real match. */
+export async function requestReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Enter your email address." };
+
+  let found;
+  try {
+    found = await findUserByEmail(email);
+  } catch (e) {
+    console.error("requestReset: user lookup failed", e);
+    return { error: "Server isn't configured yet — try again later." };
+  }
+
+  if (found && (!found.status || found.status === "active")) {
+    const code = await issueResetCode(found.user.id);
+    const sent = await sendEmail(found.user.email, "Reset your Tudo password", resetEmailHtml(code));
+    // Only arm the reset session if the email actually went out.
+    if (sent.ok) {
+      (await cookies()).set(RESET_COOKIE, await signReset(found.user.id, found.user.email), { ...cookieOptions(), maxAge: 600 });
+    } else {
+      console.error("requestReset: email send failed", sent.error);
+    }
+  }
+  // Identical response whether or not the account exists (no user enumeration).
+  return { sent: true, email };
+}
+
+/** Step 2: verify the code and set the new password. The account comes from the
+ *  signed reset cookie, never from the form, so the code can't be redirected to
+ *  another account. */
+export async function confirmReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const code = String(formData.get("code") ?? "").trim();
+  const next = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  const email = String(formData.get("email") ?? "");
+
+  const pendingTok = (await cookies()).get(RESET_COOKIE)?.value;
+  const pending = pendingTok ? await verifyReset(pendingTok) : null;
+  if (!pending) return { error: "Your reset session expired. Please request a new code." };
+  if (!/^\d{6}$/.test(code)) return { sent: true, email, error: "Enter the 6-digit code from your email." };
+  if (next.length < 6) return { sent: true, email, error: "New password must be at least 6 characters." };
+  if (next !== confirm) return { sent: true, email, error: "The two passwords don't match." };
+
+  const good = await verifyResetCode(pending.sub, code);
+  if (!good) return { sent: true, email, error: "That code is invalid or expired." };
+
+  try {
+    await setPassword(pending.sub, next);
+  } catch (e) {
+    return { sent: true, email, error: e instanceof Error ? e.message : "Couldn't update your password." };
+  }
+
+  (await cookies()).delete(RESET_COOKIE);
+  redirect("/login?reset=1");
 }

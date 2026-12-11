@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { login, verifyOtp } from "@/app/actions/auth";
 
-export default function LoginForm({ next }: { next: string }) {
+export default function LoginForm({ next, resetDone = false }: { next: string; resetDone?: boolean }) {
   const [loginState, loginAction, loginPending] = useActionState(login, undefined);
   const [verifyState, verifyAction, verifyPending] = useActionState(verifyOtp, undefined);
 
@@ -70,6 +70,8 @@ export default function LoginForm({ next }: { next: string }) {
       </h1>
       <p className="sub">Sign in to your workspace.</p>
 
+      {resetDone && <p className="form-ok">Password updated — sign in with your new password.</p>}
+
       <input type="hidden" name="next" value={next} />
 
       <div className="field">
@@ -79,6 +81,10 @@ export default function LoginForm({ next }: { next: string }) {
       <div className="field">
         <label htmlFor="password">Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" required suppressHydrationWarning />
+      </div>
+
+      <div style={{ textAlign: "right", margin: "-4px 0 12px" }}>
+        <a href="/forgot" style={{ fontSize: 13, color: "var(--accent-ink)", textDecoration: "none" }}>Forgot password?</a>
       </div>
 
       {loginState?.error && <p className="form-error">{loginState.error}</p>}
