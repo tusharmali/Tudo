@@ -15,8 +15,9 @@ import { listPolls, allVotes, pollIsOpen, canSeePoll } from "@/lib/polls";
 import { listBreaks, openBreakFor } from "@/lib/breaks";
 import { getSettings } from "@/lib/settings";
 import { listUsers } from "@/lib/users";
-import { checkInStreak, whatMovedToday } from "@/lib/engagement";
+import { streakStats, whatMovedToday } from "@/lib/engagement";
 import DashboardPolls from "./DashboardPolls";
+import StreakCard from "./StreakCard";
 import BreakControl from "@/components/BreakControl";
 import type { User } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
   const isAdmin = isManager(user.role);
   const date = todayStr();
 
-  const [settings, myAtt, myLeave, myTasks, notifs, releases, myExempt, polls, votes, myBreaks, openBreak, allUsers, streak] =
+  const [settings, myAtt, myLeave, myTasks, notifs, releases, myExempt, polls, votes, myBreaks, openBreak, allUsers, sstats] =
     await Promise.all([
       getSettings(),
       getCurrentShift(user.sub),
@@ -42,8 +43,9 @@ export default async function DashboardPage() {
       listBreaks({ date, userIds: [user.sub] }),
       openBreakFor(user.sub),
       listUsers(),
-      checkInStreak(user.sub, date),
+      streakStats(user.sub, date),
     ]);
+  const streak = { days: sstats.current, todayDone: sstats.todayDone };
 
   // Team pulse — real output today (tasks wrapped + kudos), shown to everyone.
   const pulse = await whatMovedToday(allUsers.map((u) => ({ id: u.id, name: u.name })), date);
@@ -248,6 +250,11 @@ export default async function DashboardPage() {
           </Link>
 
           {card4}
+        </div>
+
+        {/* ---------- My view: streak, badges & 13-week heatmap ---------- */}
+        <div className="dm-me" style={{ marginBottom: 18 }}>
+          <StreakCard s={sstats} />
         </div>
 
         {/* ---------- Whole team view: team stat cards (managers) ---------- */}

@@ -55,10 +55,16 @@ export interface Streak {
   todayDone: boolean; // checked in today already?
 }
 
-/** Consecutive working days this user has checked in, walking back from today.
- *  If they haven't checked in yet today, the streak counts up to yesterday (so
- *  it reads e.g. "4 days" in the morning, not 0) and todayDone is false. */
-export async function checkInStreak(userId: string, today = todayStr()): Promise<Streak> {
+interface StreakCtx {
+  checkedDates: Set<string>; // dates this user checked in
+  leaveDates: Set<string>; // approved full-day leave dates (pause the streak)
+  overrides: Record<string, DayOverride>;
+}
+
+/** Load the attendance / calendar / leave facts a streak calculation needs.
+ *  The data layer's 4s read-cache coalesces these reads across callers, so it's
+ *  cheap even when checkInStreak and streakStats both run on one page. */
+async function loadStreakCtx(userId: string): Promise<StreakCtx> {
   const [attRows, overrides, approved] = await Promise.all([
     allRows("Attendance"),
     listOverrides(),
@@ -71,7 +77,6 @@ export async function checkInStreak(userId: string, today = todayStr()): Promise
       .map((r) => r.date),
   );
 
-  // Approved FULL-day leave dates for this user — these pause the streak.
   const leaveDates = new Set<string>();
   for (const r of approved) {
     if (r.userId !== userId || r.type !== "leave") continue;
@@ -83,15 +88,21 @@ export async function checkInStreak(userId: string, today = todayStr()): Promise
     }
   }
 
-  const todayDone = checkedDates.has(today);
+  return { checkedDates, leaveDates, overrides };
+}
+
+/** Current streak = consecutive working days checked in, walking back from today
+ *  (or yesterday if today isn't done yet), skipping weekends/holidays/leave. */
+function currentFrom(ctx: StreakCtx, today: string): Streak {
+  const todayDone = ctx.checkedDates.has(today);
   let days = 0;
   let cursor = todayDone ? today : addDays(today, -1);
   for (let i = 0; i < 180; i++) {
-    if (!isWorkingDay(cursor, overrides) || leaveDates.has(cursor)) {
+    if (!isWorkingDay(cursor, ctx.overrides) || ctx.leaveDates.has(cursor)) {
       cursor = addDays(cursor, -1);
       continue;
     }
-    if (checkedDates.has(cursor)) {
+    if (ctx.checkedDates.has(cursor)) {
       days++;
       cursor = addDays(cursor, -1);
       continue;
@@ -99,6 +110,95 @@ export async function checkInStreak(userId: string, today = todayStr()): Promise
     break; // a working day they missed — streak ends here
   }
   return { days, todayDone };
+}
+
+/** Consecutive working days this user has checked in, walking back from today.
+ *  If they haven't checked in yet today, the streak counts up to yesterday (so
+ *  it reads e.g. "4 days" in the morning, not 0) and todayDone is false. */
+export async function checkInStreak(userId: string, today = todayStr()): Promise<Streak> {
+  return currentFrom(await loadStreakCtx(userId), today);
+}
+
+export type HeatState = "checked" | "leave" | "off" | "absent" | "future";
+export interface HeatCell {
+  date: string;
+  state: HeatState;
+}
+export interface Milestone {
+  days: number;
+  label: string;
+  emoji: string;
+  earned: boolean;
+}
+export interface StreakStats {
+  current: number;
+  todayDone: boolean;
+  best: number; // longest run of check-ins in the last year
+  badges: Milestone[];
+  nextMilestone: { days: number; toGo: number } | null;
+  heat: HeatCell[]; // column-major: 7 cells per week, oldest week first
+  heatWeeks: number;
+}
+
+// Streak milestones — earned when your BEST run reaches the threshold (a badge,
+// once earned, stays), while "next milestone" nudges from your CURRENT streak.
+const MILESTONES: { days: number; label: string; emoji: string }[] = [
+  { days: 3, label: "Getting going", emoji: "🌱" },
+  { days: 7, label: "One week", emoji: "🔥" },
+  { days: 14, label: "Two weeks", emoji: "⚡" },
+  { days: 30, label: "One month", emoji: "🏅" },
+  { days: 60, label: "Two months", emoji: "💎" },
+  { days: 100, label: "Century", emoji: "👑" },
+];
+
+/** The full picture behind the streak: current + best run, milestone badges, and
+ *  a 13-week check-in heatmap (GitHub-style) — the dashboard's "Your streak" card.
+ *  A day off (weekend / holiday / approved leave) never counts as a miss. */
+export async function streakStats(userId: string, today = todayStr()): Promise<StreakStats> {
+  const ctx = await loadStreakCtx(userId);
+  const { days: current, todayDone } = currentFrom(ctx, today);
+
+  // Best run over the last year: walk forward, counting runs of checked working
+  // days, resetting on a missed working day. Today, if not yet checked in, is
+  // "not over" — it neither counts nor breaks the run.
+  let run = 0;
+  let best = 0;
+  for (let d = addDays(today, -365); d <= today; d = addDays(d, 1)) {
+    if (!isWorkingDay(d, ctx.overrides) || ctx.leaveDates.has(d)) continue;
+    if (ctx.checkedDates.has(d)) {
+      run++;
+      if (run > best) best = run;
+    } else if (d === today) {
+      // today not done yet — leave the run intact
+    } else {
+      run = 0;
+    }
+  }
+  best = Math.max(best, current);
+
+  const badges: Milestone[] = MILESTONES.map((m) => ({ ...m, earned: best >= m.days }));
+  const next = MILESTONES.find((m) => m.days > current) || null;
+  const nextMilestone = next ? { days: next.days, toGo: next.days - current } : null;
+
+  // 13-week heatmap, aligned to Sunday-start columns ending on today's week.
+  const heatWeeks = 13;
+  let start = addDays(today, -((heatWeeks - 1) * 7));
+  start = addDays(start, -weekday(start)); // back up to Sunday
+  const heat: HeatCell[] = [];
+  for (let w = 0; w < heatWeeks; w++) {
+    for (let dow = 0; dow < 7; dow++) {
+      const date = addDays(start, w * 7 + dow);
+      let state: HeatState;
+      if (date > today) state = "future";
+      else if (ctx.checkedDates.has(date)) state = "checked";
+      else if (ctx.leaveDates.has(date)) state = "leave";
+      else if (!isWorkingDay(date, ctx.overrides)) state = "off";
+      else state = "absent";
+      heat.push({ date, state });
+    }
+  }
+
+  return { current, todayDone, best, badges, nextMilestone, heat, heatWeeks };
 }
 
 export interface PulseItem {
