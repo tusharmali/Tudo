@@ -23,11 +23,21 @@ type Form = { title: string; scheduledDate: string; status: string; points: stri
 const EMPTY: Form = { title: "", scheduledDate: "", status: "scheduled", points: "", usPoints: "", resources: "" };
 
 function dayMonth(iso: string): { d: string; m: string } {
+  if (!iso) return { d: "—", m: "TBD" };
   const parts = iso.split("-");
   const d = parts[2] || "–";
   const date = new Date(`${iso}T00:00:00`);
   const m = isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { month: "short" });
   return { d, m };
+}
+/** Ascending by date, but undated (TBD) releases always sort to the very end. */
+function byDateAsc(a: Release, b: Release): number {
+  const da = a.scheduledDate || "";
+  const db = b.scheduledDate || "";
+  if (!da && !db) return 0;
+  if (!da) return 1;
+  if (!db) return -1;
+  return da.localeCompare(db);
 }
 const lines = (s: string): string[] => (s || "").split("\n").map((l) => l.trim()).filter(Boolean);
 function parseResources(s: string): { label: string; url: string }[] {
@@ -48,9 +58,7 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
   const [showShipped, setShowShipped] = useState(false);
 
   // Upcoming (scheduled/live) soonest-first; shipped newest-first, collapsed below.
-  const active = releases
-    .filter((r) => r.status !== "shipped")
-    .sort((a, b) => (a.scheduledDate || "").localeCompare(b.scheduledDate || ""));
+  const active = releases.filter((r) => r.status !== "shipped").sort(byDateAsc);
   const shipped = releases
     .filter((r) => r.status === "shipped")
     .sort((a, b) => (b.scheduledDate || "").localeCompare(a.scheduledDate || ""));
