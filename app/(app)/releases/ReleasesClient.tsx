@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createReleaseAction, deleteReleaseAction, updateReleaseStatusAction } from "@/app/actions/releases";
+import {
+  createReleaseAction,
+  updateReleaseAction,
+  deleteReleaseAction,
+  updateReleaseStatusAction,
+  movePointAction,
+} from "@/app/actions/releases";
 import { toast } from "@/components/Toaster";
 import type { Release } from "@/lib/releases";
 
@@ -12,6 +18,10 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   shipped: { label: "Shipped", cls: "p-good" },
 };
 
+type View = "internal" | "us";
+type Form = { title: string; scheduledDate: string; status: string; points: string; usPoints: string; resources: string };
+const EMPTY: Form = { title: "", scheduledDate: "", status: "scheduled", points: "", usPoints: "", resources: "" };
+
 function dayMonth(iso: string): { d: string; m: string } {
   const parts = iso.split("-");
   const d = parts[2] || "–";
@@ -19,39 +29,64 @@ function dayMonth(iso: string): { d: string; m: string } {
   const m = isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { month: "short" });
   return { d, m };
 }
+const lines = (s: string): string[] => (s || "").split("\n").map((l) => l.trim()).filter(Boolean);
 function parseResources(s: string): { label: string; url: string }[] {
-  return s
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const i = l.indexOf("|");
-      return i >= 0 ? { label: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { label: l, url: l };
-    });
+  return lines(s).map((l) => {
+    const i = l.indexOf("|");
+    return i >= 0 ? { label: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { label: l, url: l };
+  });
 }
 
 export default function ReleasesClient({ releases, isAdmin }: { releases: Release[]; isAdmin: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", scheduledDate: "", status: "scheduled", points: "", resources: "" });
+  const [view, setView] = useState<View>("internal");
+  const [addOpen, setAddOpen] = useState(false);
+  const [addF, setAddF] = useState<Form>(EMPTY);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editF, setEditF] = useState<Form>(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [showShipped, setShowShipped] = useState(false);
+
+  // Upcoming (scheduled/live) soonest-first; shipped newest-first, collapsed below.
+  const active = releases
+    .filter((r) => r.status !== "shipped")
+    .sort((a, b) => (a.scheduledDate || "").localeCompare(b.scheduledDate || ""));
+  const shipped = releases
+    .filter((r) => r.status === "shipped")
+    .sort((a, b) => (b.scheduledDate || "").localeCompare(a.scheduledDate || ""));
+
+  const canEdit = isAdmin && view === "internal";
 
   async function add() {
-    if (!f.title.trim() || !f.scheduledDate) {
-      toast("Add a title and date");
-      return;
-    }
+    if (!addF.title.trim() || !addF.scheduledDate) return toast("Add a title and date");
     setBusy(true);
-    const r = await createReleaseAction(f);
+    const r = await createReleaseAction(addF);
     if (r.ok) {
       toast(r.message || "Added");
-      setF({ title: "", scheduledDate: "", status: "scheduled", points: "", resources: "" });
-      setOpen(false);
+      setAddF(EMPTY);
+      setAddOpen(false);
+      router.refresh();
+    } else toast(r.error || "Error");
+    setBusy(false);
+  }
+  function startEdit(rel: Release) {
+    setEditId(rel.id);
+    setEditF({ title: rel.title, scheduledDate: rel.scheduledDate, status: rel.status, points: rel.points, usPoints: rel.usPoints, resources: rel.resources });
+  }
+  async function saveEdit() {
+    if (!editId) return;
+    if (!editF.title.trim() || !editF.scheduledDate) return toast("Add a title and date");
+    setBusy(true);
+    const r = await updateReleaseAction({ id: editId, ...editF });
+    if (r.ok) {
+      toast(r.message || "Saved");
+      setEditId(null);
       router.refresh();
     } else toast(r.error || "Error");
     setBusy(false);
   }
   async function del(id: string) {
+    if (typeof window !== "undefined" && !window.confirm("Delete this release? This can't be undone.")) return;
     const r = await deleteReleaseAction({ id });
     if (r.ok) {
       toast(r.message || "Removed");
@@ -63,78 +98,117 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
     if (r.ok) router.refresh();
     else toast(r.error || "Error");
   }
+  async function movePt(fromId: string, toId: string, index: number) {
+    if (!toId) return;
+    const r = await movePointAction({ fromId, toId, index });
+    if (r.ok) {
+      toast(r.message || "Moved");
+      router.refresh();
+    } else toast(r.error || "Error");
+  }
 
-  return (
-    <>
-      {isAdmin && (
-        <div style={{ marginBottom: 16 }}>
-          <button className="btn btn-primary" onClick={() => setOpen((v) => !v)}>
-            {open ? "Close" : "+ Add release"}
-          </button>
-          {open && (
+  function fields(f: Form, set: (f: Form) => void) {
+    return (
+      <>
+        <div className="grid g-2" style={{ gap: 10, marginBottom: 10 }}>
+          <input className="inp" placeholder="Title (e.g. Tuesday Release)" value={f.title} onChange={(e) => set({ ...f, title: e.target.value })} />
+          <input className="inp" type="date" value={f.scheduledDate} onChange={(e) => set({ ...f, scheduledDate: e.target.value })} />
+        </div>
+        <label className="lbl">Internal points — one per line (full detail)</label>
+        <textarea className="inp" placeholder={"Tagembed navigation issue fix\nIsoClear wording changes on the PDP"} value={f.points} onChange={(e) => set({ ...f, points: e.target.value })} style={{ minHeight: 90, marginBottom: 10 }} />
+        <label className="lbl">US / client summary — one per line (concise; blank = show title only)</label>
+        <textarea className="inp" placeholder={"Navigation fixes & copy updates"} value={f.usPoints} onChange={(e) => set({ ...f, usPoints: e.target.value })} style={{ minHeight: 64, marginBottom: 10 }} />
+        <textarea className="inp" placeholder={"Resources — one per line as  Label|url\nJira board|https://…"} value={f.resources} onChange={(e) => set({ ...f, resources: e.target.value })} style={{ minHeight: 56, marginBottom: 10 }} />
+        <div className="row" style={{ gap: 10 }}>
+          <select className="inp" style={{ maxWidth: 180 }} value={f.status} onChange={(e) => set({ ...f, status: e.target.value })}>
+            <option value="scheduled">Scheduled</option>
+            <option value="live">Live</option>
+            <option value="shipped">Shipped</option>
+          </select>
+        </div>
+      </>
+    );
+  }
+
+  function Card({ rel }: { rel: Release }) {
+    const st = STATUS[rel.status] || STATUS.scheduled;
+    const dm = dayMonth(rel.scheduledDate);
+    const pts = lines(rel.points);
+    const us = lines(rel.usPoints);
+    const res = parseResources(rel.resources);
+    const editing = editId === rel.id;
+    const others = releases.filter((r) => r.id !== rel.id);
+
+    return (
+      <div className="rel" style={rel.status === "shipped" ? { opacity: 0.78 } : undefined}>
+        <div className="date">
+          <div className="dd">{dm.d}</div>
+          <div className="mm">{dm.m}</div>
+        </div>
+        <div className="rel-body">
+          <div className="between">
+            <div style={{ fontFamily: "var(--round)", fontWeight: 750, fontSize: 16 }}>{rel.title}</div>
+            <span className={`pill ${st.cls}`}>
+              <span className="d" />
+              {st.label}
+            </span>
+          </div>
+
+          {editing ? (
             <div className="card pad" style={{ marginTop: 12 }}>
-              <div className="grid g-2" style={{ gap: 10, marginBottom: 10 }}>
-                <input className="inp" placeholder="Title (e.g. This week's release)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-                <input className="inp" type="date" value={f.scheduledDate} onChange={(e) => setF({ ...f, scheduledDate: e.target.value })} />
-              </div>
-              <textarea className="inp" placeholder={"Points — one per line\nAEO/GEO\nTaylor points"} value={f.points} onChange={(e) => setF({ ...f, points: e.target.value })} style={{ minHeight: 90, marginBottom: 10 }} />
-              <textarea className="inp" placeholder={"Resources — one per line as  Label|url\nJira board|https://…"} value={f.resources} onChange={(e) => setF({ ...f, resources: e.target.value })} style={{ minHeight: 70, marginBottom: 10 }} />
-              <div className="row" style={{ gap: 10 }}>
-                <select className="inp" style={{ maxWidth: 180 }} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="live">Live</option>
-                  <option value="shipped">Shipped</option>
-                </select>
-                <button className="btn btn-primary" onClick={add} disabled={busy}>
-                  {busy ? "Adding…" : "Add release"}
+              {fields(editF, setEditF)}
+              <div className="row" style={{ gap: 10, marginTop: 10 }}>
+                <button className="btn btn-primary" onClick={saveEdit} disabled={busy}>
+                  {busy ? "Saving…" : "Save changes"}
                 </button>
+                <button className="btn btn-ghost" onClick={() => setEditId(null)}>Cancel</button>
               </div>
             </div>
-          )}
-        </div>
-      )}
-
-      {releases.length === 0 && (
-        <div className="empty">
-          <div className="t">No releases yet</div>
-          <div className="s">{isAdmin ? "Add your first release above." : "Nothing scheduled right now."}</div>
-        </div>
-      )}
-
-      {releases.map((rel) => {
-        const st = STATUS[rel.status] || STATUS.scheduled;
-        const dm = dayMonth(rel.scheduledDate);
-        const pts = rel.points.split("\n").map((s) => s.trim()).filter(Boolean);
-        const res = parseResources(rel.resources);
-        return (
-          <div className="rel" key={rel.id} style={rel.status === "shipped" ? { opacity: 0.75 } : undefined}>
-            <div className="date">
-              <div className="dd">{dm.d}</div>
-              <div className="mm">{dm.m}</div>
-            </div>
-            <div className="rel-body">
-              <div className="between">
-                <div style={{ fontFamily: "var(--round)", fontWeight: 750, fontSize: 16 }}>{rel.title}</div>
-                <span className={`pill ${st.cls}`}>
-                  <span className="d" />
-                  {st.label}
-                </span>
-              </div>
+          ) : view === "us" ? (
+            us.length > 0 && (
+              <ul>
+                {us.map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <>
               {pts.length > 0 && (
                 <ul>
                   {pts.map((p, i) => (
-                    <li key={i}>{p}</li>
+                    <li key={i}>
+                      <span>{p}</span>
+                      {canEdit && others.length > 0 && (
+                        <select
+                          className="move-sel"
+                          value=""
+                          title="Move this point to another release"
+                          onChange={(e) => movePt(rel.id, e.target.value, i)}
+                        >
+                          <option value="">move →</option>
+                          {others.map((o) => {
+                            const odm = dayMonth(o.scheduledDate);
+                            return (
+                              <option key={o.id} value={o.id}>
+                                {o.title} · {odm.d} {odm.m}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      )}
+                    </li>
                   ))}
                 </ul>
               )}
-              {(res.length > 0 || isAdmin) && (
+              {(res.length > 0 || canEdit) && (
                 <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: "wrap" }}>
                   {res.map((r, i) => (
                     <a key={i} className="chip link" href={r.url} target="_blank" rel="noopener noreferrer">
                       🔗 {r.label}
                     </a>
                   ))}
-                  {isAdmin && (
+                  {canEdit && (
                     <>
                       <select
                         className="inp"
@@ -146,17 +220,74 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
                         <option value="live">Live</option>
                         <option value="shipped">Shipped</option>
                       </select>
-                      <button className="chip" onClick={() => del(rel.id)} type="button">
-                        Delete
-                      </button>
+                      <button className="chip" onClick={() => startEdit(rel)} type="button">Edit</button>
+                      <button className="chip" onClick={() => del(rel.id)} type="button">Delete</button>
                     </>
                   )}
                 </div>
               )}
-            </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="between" style={{ marginBottom: 16, gap: 10, flexWrap: "wrap" }}>
+        <div className="seg" role="tablist" aria-label="Release detail level">
+          <button type="button" role="tab" aria-selected={view === "internal"} className={view === "internal" ? "on" : ""} onClick={() => setView("internal")}>
+            Internal
+          </button>
+          <button type="button" role="tab" aria-selected={view === "us"} className={view === "us" ? "on" : ""} onClick={() => setView("us")}>
+            US / Client
+          </button>
+        </div>
+        {isAdmin && view === "internal" && (
+          <button className="btn btn-primary" onClick={() => setAddOpen((v) => !v)}>
+            {addOpen ? "Close" : "+ Add release"}
+          </button>
+        )}
+      </div>
+
+      {view === "us" && (
+        <p className="muted tiny" style={{ margin: "-6px 0 14px" }}>
+          Client-facing summary — concise points only. Switch to <strong>Internal</strong> for the full detail.
+        </p>
+      )}
+
+      {addOpen && isAdmin && view === "internal" && (
+        <div className="card pad" style={{ marginBottom: 16 }}>
+          {fields(addF, setAddF)}
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn btn-primary" onClick={add} disabled={busy}>
+              {busy ? "Adding…" : "Add release"}
+            </button>
           </div>
-        );
-      })}
+        </div>
+      )}
+
+      {releases.length === 0 && (
+        <div className="empty">
+          <div className="t">No releases yet</div>
+          <div className="s">{isAdmin ? "Add your first release above." : "Nothing scheduled right now."}</div>
+        </div>
+      )}
+
+      {active.map((rel) => (
+        <Card key={rel.id} rel={rel} />
+      ))}
+
+      {shipped.length > 0 && (
+        <>
+          <button className="ship-div" type="button" onClick={() => setShowShipped((v) => !v)}>
+            <span>Shipped · {shipped.length}</span>
+            <span className="chev">{showShipped ? "▲ hide" : "▼ show"}</span>
+          </button>
+          {showShipped && shipped.map((rel) => <Card key={rel.id} rel={rel} />)}
+        </>
+      )}
     </>
   );
 }
