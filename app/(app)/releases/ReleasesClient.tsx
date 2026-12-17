@@ -11,6 +11,7 @@ import {
 } from "@/app/actions/releases";
 import { toast } from "@/components/Toaster";
 import type { Release } from "@/lib/releases";
+import { groupPoints, splitHeading } from "@/lib/release-points";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   scheduled: { label: "Scheduled", cls: "p-peri" },
@@ -122,10 +123,10 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
           <input className="inp" placeholder="Title (e.g. Tuesday Release)" value={f.title} onChange={(e) => set({ ...f, title: e.target.value })} />
           <input className="inp" type="date" value={f.scheduledDate} onChange={(e) => set({ ...f, scheduledDate: e.target.value })} />
         </div>
-        <label className="lbl">Internal points — one per line (full detail)</label>
-        <textarea className="inp" placeholder={"Tagembed navigation issue fix\nIsoClear wording changes on the PDP"} value={f.points} onChange={(e) => set({ ...f, points: e.target.value })} style={{ minHeight: 90, marginBottom: 10 }} />
-        <label className="lbl">US / client summary — one per line (concise; blank = show title only)</label>
-        <textarea className="inp" placeholder={"Navigation fixes & copy updates"} value={f.usPoints} onChange={(e) => set({ ...f, usPoints: e.target.value })} style={{ minHeight: 64, marginBottom: 10 }} />
+        <label className="lbl">Internal points — a main point per line; sub-points / detail start with a dash (-)</label>
+        <textarea className="inp" placeholder={"Isoclear Win Back\n- Patients get an offer that fits their reason for leaving\n- New Win Back report with CSV download\nPayment Center (beta)\n- All payments in one place, searchable"} value={f.points} onChange={(e) => set({ ...f, points: e.target.value })} style={{ minHeight: 140, marginBottom: 10, fontFamily: "var(--mono, ui-monospace, monospace)", fontSize: 12.5 }} />
+        <label className="lbl">US / client summary — concise main points, same dash style for any sub-points (blank = show title only)</label>
+        <textarea className="inp" placeholder={"Isoclear Win Back flow\nPayment Center (beta)"} value={f.usPoints} onChange={(e) => set({ ...f, usPoints: e.target.value })} style={{ minHeight: 72, marginBottom: 10 }} />
         <textarea className="inp" placeholder={"Resources — one per line as  Label|url\nJira board|https://…"} value={f.resources} onChange={(e) => set({ ...f, resources: e.target.value })} style={{ minHeight: 56, marginBottom: 10 }} />
         <div className="row" style={{ gap: 10 }}>
           <select className="inp" style={{ maxWidth: 180 }} value={f.status} onChange={(e) => set({ ...f, status: e.target.value })}>
@@ -141,11 +142,50 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
   function Card({ rel }: { rel: Release }) {
     const st = STATUS[rel.status] || STATUS.scheduled;
     const dm = dayMonth(rel.scheduledDate);
-    const pts = lines(rel.points);
-    const us = lines(rel.usPoints);
+    const intGroups = groupPoints(rel.points);
+    const usGroups = groupPoints(rel.usPoints);
     const res = parseResources(rel.resources);
     const editing = editId === rel.id;
     const others = releases.filter((r) => r.id !== rel.id);
+
+    const renderGroup = (g: { main: string; subs: string[] }, gi: number, movable: boolean) => {
+      const { head, desc } = splitHeading(g.main);
+      const subs = desc ? [desc, ...g.subs] : g.subs;
+      return (
+        <div className="rel-group" key={gi}>
+          {g.main && (
+            <div className="rel-main">
+              <span>{head}</span>
+              {movable && others.length > 0 && (
+                <select
+                  className="move-sel"
+                  value=""
+                  title="Move this whole point to another release"
+                  onChange={(e) => movePt(rel.id, e.target.value, gi)}
+                >
+                  <option value="">move →</option>
+                  {others.map((o) => {
+                    const odm = dayMonth(o.scheduledDate);
+                    return (
+                      <option key={o.id} value={o.id}>
+                        {o.title} · {odm.d} {odm.m}
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
+            </div>
+          )}
+          {subs.length > 0 && (
+            <ul>
+              {subs.map((s, si) => (
+                <li key={si}>{s}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    };
 
     return (
       <div className="rel" style={rel.status === "shipped" ? { opacity: 0.78 } : undefined}>
@@ -173,42 +213,10 @@ export default function ReleasesClient({ releases, isAdmin }: { releases: Releas
               </div>
             </div>
           ) : view === "us" ? (
-            us.length > 0 && (
-              <ul>
-                {us.map((p, i) => (
-                  <li key={i}>{p}</li>
-                ))}
-              </ul>
-            )
+            usGroups.length > 0 && <div className="rel-points">{usGroups.map((g, gi) => renderGroup(g, gi, false))}</div>
           ) : (
             <>
-              {pts.length > 0 && (
-                <ul>
-                  {pts.map((p, i) => (
-                    <li key={i}>
-                      <span>{p}</span>
-                      {canEdit && others.length > 0 && (
-                        <select
-                          className="move-sel"
-                          value=""
-                          title="Move this point to another release"
-                          onChange={(e) => movePt(rel.id, e.target.value, i)}
-                        >
-                          <option value="">move →</option>
-                          {others.map((o) => {
-                            const odm = dayMonth(o.scheduledDate);
-                            return (
-                              <option key={o.id} value={o.id}>
-                                {o.title} · {odm.d} {odm.m}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {intGroups.length > 0 && <div className="rel-points">{intGroups.map((g, gi) => renderGroup(g, gi, canEdit))}</div>}
               {(res.length > 0 || canEdit) && (
                 <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: "wrap" }}>
                   {res.map((r, i) => (

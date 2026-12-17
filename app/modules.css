@@ -385,13 +385,18 @@ select.inp { cursor: pointer; }
 .rel .date { width: 66px; flex: none; text-align: center; border-right: 1px solid var(--line); padding-right: 16px; }
 .rel .date .dd { font-family: var(--round); font-size: 26px; font-weight: 800; line-height: 1; color: var(--accent-ink); }
 .rel .date .mm { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-faint); margin-top: 3px; }
-.rel ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
-.rel li { display: flex; align-items: baseline; gap: 8px; }
-.rel li > span { flex: 1; min-width: 0; }
+.rel ul { margin: 3px 0 0; padding-left: 20px; font-size: 13px; color: var(--ink-soft); line-height: 1.65; }
+.rel li { margin: 1px 0; }
 .rel-body { flex: 1; min-width: 0; }
-/* compact "move this point to another release" control (admin, internal view) */
+/* two-level points: a bold main heading with sub-points / description below */
+.rel-points { margin-top: 6px; }
+.rel-group { margin-top: 10px; }
+.rel-group:first-child { margin-top: 6px; }
+.rel-main { display: flex; align-items: baseline; gap: 8px; font-weight: 650; font-size: 13.5px; color: var(--ink); line-height: 1.45; }
+.rel-main > span { flex: 1; min-width: 0; }
+/* compact "move this whole point to another release" control (admin, internal view) */
 .move-sel { flex: none; opacity: 0; font-size: 11px; color: var(--ink-faint); background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 1px 6px; transition: opacity .15s; cursor: pointer; }
-.rel li:hover .move-sel, .move-sel:focus { opacity: 1; }
+.rel-main:hover .move-sel, .move-sel:focus { opacity: 1; }
 /* collapsible "Shipped" divider */
 .ship-div { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 6px 0 14px; padding: 9px 16px; border: 1px dashed var(--line); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
 .ship-div:hover { border-color: var(--accent-wash-2); color: var(--accent-ink); }
