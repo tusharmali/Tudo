@@ -30,6 +30,13 @@ function isWorkingDay(date: string, overrides: Record<string, DayOverride>): boo
   return d !== 0 && d !== 6;
 }
 
+/** Async convenience: is `date` (YYYY-MM-DD) a working day for the workspace,
+ *  honouring manager calendar overrides (a flipped-on weekend, or a holiday)?
+ *  Used by the reminders cron so nothing fires on Sat/Sun or holidays. */
+export async function isWorkingDate(date: string): Promise<boolean> {
+  return isWorkingDay(date, await listOverrides());
+}
+
 /** YYYY-MM-DD shifted by whole days (UTC-anchored, so it's calendar-stable). */
 function addDays(date: string, delta: number): string {
   const d = new Date(`${date}T00:00:00Z`);

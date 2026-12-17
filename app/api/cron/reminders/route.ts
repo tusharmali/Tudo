@@ -3,12 +3,14 @@
  * a server crontab) every few minutes. Secured by CRON_SECRET: callers must send
  * `Authorization: Bearer <secret>`. All times are IST wall-clock.
  *
- *   • Shift (push/in-app):  30 min before a member's sign-in → "check in"; at their
- *     sign-out time, if still on shift → checkout buzzer. Per-member times from /team.
- *   • 10:35 (email):        anyone who hasn't checked in and isn't on approved leave
+ *   • 30 min before a member's sign-in (push/in-app): "check in" — but ONLY if they
+ *     haven't already checked in today. Per-member sign-in time from /team.
+ *   • 10:35 (email):  anyone who hasn't checked in and isn't on approved leave
  *     → "please check in".
- *   • 19:00 (email):        anyone who HAS checked in today → "please post your update".
+ *   • 19:00 (email):  anyone who HAS checked in today → "please post your update".
+ *   • 19:30 (push/in-app):  anyone still on shift (checked in, not out) → "check out".
  *
+ * Nothing fires on weekends or holidays (honours the workspace work calendar).
  * Every reminder is deduped to one send per member per reminder per day.
  */
 import { listUsers } from "@/lib/users";
@@ -18,6 +20,7 @@ import { notifyUser } from "@/lib/notifications";
 import { isNotifyEnabled } from "@/lib/notify-prefs";
 import { getSetting, setSetting } from "@/lib/settings";
 import { sendEmail, emailConfigured, reminderEmailHtml } from "@/lib/email";
+import { isWorkingDate } from "@/lib/engagement";
 import { todayStr } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +28,7 @@ export const dynamic = "force-dynamic";
 const WINDOW = 6; // minutes — must be >= the cron interval so no shift target is missed
 const CHECKIN_EMAIL_MIN = 10 * 60 + 35; // 10:35 — nudge the not-yet-checked-in
 const UPDATE_EMAIL_MIN = 19 * 60; //        19:00 — nudge the checked-in to post an update
+const CHECKOUT_MIN = 19 * 60 + 30; //       19:30 — remind anyone still on shift to check out
 
 function toMin(hm: string): number {
   const m = (hm || "").match(/^(\d{1,2}):(\d{2})$/);
@@ -41,13 +45,13 @@ function due(nowMin: number, targetMin: number): boolean {
   const diff = (((nowMin - targetMin) % 1440) + 1440) % 1440;
   return diff < WINDOW;
 }
-const EMAIL_WINDOW = 20; // minutes — fire within this window just after a fixed target
+const FIXED_WINDOW = 20; // minutes — fire within this window just after a fixed target
 
 /** Within the window just after a fixed daytime target — so a precise cron fires
  *  once at the intended time (via the daily claim), without a mid-day catch-up
  *  blast if the scheduler happens to be wired up hours later. */
-function dueEmail(nowMin: number, targetMin: number): boolean {
-  return nowMin >= targetMin && nowMin < targetMin + EMAIL_WINDOW;
+function dueFixed(nowMin: number, targetMin: number): boolean {
+  return nowMin >= targetMin && nowMin < targetMin + FIXED_WINDOW;
 }
 /** First call for this key today wins (marks it sent); later calls return false. */
 async function claim(key: string): Promise<boolean> {
@@ -64,30 +68,42 @@ export async function GET(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  const date = todayStr();
+  // No reminders on weekends or holidays (honours the workspace work calendar,
+  // including a manager flipping a weekend to "working").
+  if (!(await isWorkingDate(date))) {
+    return Response.json({ ok: true, skipped: "non-working-day", date, count: 0, sent: [] });
+  }
+
   const origin = new URL(req.url).origin;
   const nowMin = nowISTMin();
-  const date = todayStr();
   const [users, active] = await Promise.all([listUsers(), listActiveForToday()]);
   const notSuspended = (u: { status?: string }) => (u.status || "active") !== "suspended";
   const sent: string[] = [];
 
-  // ---------- per-member shift reminders (push / in-app) ----------
+  // Checked in at any point today → never nudge them to check in again.
+  const checkedIn = new Set(active.filter((r) => r.checkIn).map((r) => r.userId));
+  // Still on shift (checked in, not yet out) → eligible for the 19:30 checkout buzzer.
+  const onShift = new Set(active.filter((r) => r.checkIn && !r.checkOut).map((r) => r.userId));
+
+  // ---------- push / in-app reminders ----------
   if (await isNotifyEnabled("attendance.reminder")) {
-    const onShift = new Set(active.filter((r) => r.checkIn && !r.checkOut).map((r) => r.userId));
+    // 30 min before each member's sign-in → "check in", unless already checked in.
     for (const u of users) {
-      if (!notSuspended(u)) continue;
+      if (!notSuspended(u) || checkedIn.has(u.id)) continue;
       const inMin = toMin(u.shiftIn || "");
-      const outMin = toMin(u.shiftOut || "");
-      // 30 min before sign-in → nudge to check in
-      if (inMin >= 0) {
-        const target = (inMin - 30 + 1440) % 1440;
-        if (due(nowMin, target) && (await claim(`remind:in:${u.id}:${date}`))) {
-          await notifyUser(u.id, "⏰ Shift starting soon", "Your shift's about to start — remember to check in on Tudo.", "system", "/attendance");
-          sent.push(`in:${u.handle}`);
-        }
+      if (inMin < 0) continue;
+      const target = (inMin - 30 + 1440) % 1440;
+      if (due(nowMin, target) && (await claim(`remind:in:${u.id}:${date}`))) {
+        await notifyUser(u.id, "⏰ Shift starting soon", "Your shift's about to start — remember to check in on Tudo.", "system", "/attendance");
+        sent.push(`in:${u.handle}`);
       }
-      // at sign-out → checkout buzzer, but only for someone still on shift
-      if (outMin >= 0 && onShift.has(u.id) && due(nowMin, outMin) && (await claim(`remind:out:${u.id}:${date}`))) {
+    }
+    // 19:30 → checkout buzzer for anyone still on shift (same time for everyone).
+    if (dueFixed(nowMin, CHECKOUT_MIN)) {
+      for (const u of users) {
+        if (!notSuspended(u) || !onShift.has(u.id)) continue;
+        if (!(await claim(`remind:out:${u.id}:${date}`))) continue;
         await notifyUser(u.id, "🔔 Time to check out", "Wrapping up for the day? Don't forget to check out on Tudo before you leave.", "system", "/attendance");
         sent.push(`out:${u.handle}`);
       }
@@ -95,10 +111,9 @@ export async function GET(req: Request) {
   }
 
   // ---------- daily email reminders ----------
-  const checkinDue = dueEmail(nowMin, CHECKIN_EMAIL_MIN);
-  const updateDue = dueEmail(nowMin, UPDATE_EMAIL_MIN);
+  const checkinDue = dueFixed(nowMin, CHECKIN_EMAIL_MIN);
+  const updateDue = dueFixed(nowMin, UPDATE_EMAIL_MIN);
   if ((checkinDue || updateDue) && emailConfigured()) {
-    const checkedIn = new Set(active.filter((r) => r.checkIn).map((r) => r.userId));
 
     // 10:35 → check-in nudge for everyone not checked in and not on leave
     if (checkinDue && (await isNotifyEnabled("checkin.email"))) {
