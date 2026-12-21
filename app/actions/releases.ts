@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/dal";
-import { createRelease, updateRelease, updateReleaseStatus, movePoint, deleteRelease } from "@/lib/releases";
+import { createRelease, updateRelease, updateReleaseStatus, movePoint, deleteRelease, saveBacklog } from "@/lib/releases";
 import { actionError, type Res } from "@/lib/action";
 
 export async function createReleaseAction(input: {
@@ -12,6 +12,8 @@ export async function createReleaseAction(input: {
   usPoints: string;
   resources: string;
   status: string;
+  developers?: string;
+  repos?: string;
 }): Promise<Res> {
   try {
     await requireAdmin();
@@ -23,6 +25,8 @@ export async function createReleaseAction(input: {
       usPoints: input.usPoints || "",
       resources: input.resources || "",
       status: input.status || "scheduled",
+      developers: input.developers || "",
+      repos: input.repos || "",
     });
     revalidatePath("/releases");
     return { ok: true, message: "Release added" };
@@ -39,6 +43,8 @@ export async function updateReleaseAction(input: {
   usPoints: string;
   resources: string;
   status: string;
+  developers?: string;
+  repos?: string;
 }): Promise<Res> {
   try {
     await requireAdmin();
@@ -51,9 +57,22 @@ export async function updateReleaseAction(input: {
       usPoints: input.usPoints || "",
       resources: input.resources || "",
       status: input.status || "scheduled",
+      developers: input.developers || "",
+      repos: input.repos || "",
     });
     revalidatePath("/releases");
     return { ok: true, message: "Release updated" };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+export async function saveBacklogAction(input: { points: string }): Promise<Res> {
+  try {
+    await requireAdmin();
+    await saveBacklog(input.points || "");
+    revalidatePath("/releases");
+    return { ok: true, message: "Backlog saved" };
   } catch (e) {
     return actionError(e);
   }
