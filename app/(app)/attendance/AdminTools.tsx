@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { setOfficeAction, decideLeaveAction } from "@/app/actions/attendance";
 import { addTeammateAction } from "@/app/actions/team";
 import { toast } from "@/components/Toaster";
-import { leaveLabel } from "@/lib/leave";
+import { leaveLabel } from "@/lib/leave-labels";
 
 type Pending = { id: string; userName: string; type: string; half: string; fromDate: string; toDate: string; reason: string };
 

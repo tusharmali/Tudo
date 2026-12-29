@@ -13,17 +13,44 @@
  * Node runtime only.
  */
 import { neon } from "@neondatabase/serverless";
+import { Pool } from "pg";
 import { SCHEMA } from "./schema";
 
 export type Row = Record<string, string>;
 
-let _sql: ReturnType<typeof neon> | null = null;
-function db() {
-  if (_sql) return _sql;
+/** Both drivers expose this shape: run a (possibly parameterised) query, get rows back. */
+type DB = { query: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]> };
+
+let _db: DB | null = null;
+/**
+ * The driver is chosen from the environment so the same code runs in both homes:
+ *   DB_DRIVER=pg -> node-postgres Pool over TCP to a Postgres on this host
+ *                   (self-hosted deployment; a persistent pool suits a
+ *                   long-running Node server and keeps every query on localhost).
+ *   otherwise    -> Neon serverless HTTP driver (one round-trip per query),
+ *                   used by the Vercel deployment.
+ * Every caller uses db().query(sql, params) and is unaffected by the choice.
+ */
+function db(): DB {
+  if (_db) return _db;
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set — point it at your Neon connection string.");
-  _sql = neon(url);
-  return _sql;
+  if (!url) throw new Error("DATABASE_URL is not set — point it at your Postgres connection string.");
+  if (process.env.DB_DRIVER === "pg") {
+    // pg is imported statically but makes no connection until new Pool() here,
+    // so the Neon path pays nothing. It's marked external in next.config so
+    // Next requires it from node_modules at runtime instead of bundling it.
+    const pool = new Pool({ connectionString: url, max: Number(process.env.PG_POOL_MAX || 10) });
+    _db = { query: async (sql, params) => (await pool.query(sql, params as unknown[])).rows as Record<string, unknown>[] };
+  } else {
+    const sql = neon(url);
+    _db = { query: async (text, params) => (await sql.query(text, params)) as Record<string, unknown>[] };
+  }
+  return _db;
+}
+
+/** Low-level escape hatch for scripts/tools that need a raw query on the active driver. */
+export async function query(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]> {
+  return db().query(sql, params);
 }
 
 /** Quote an identifier (table / column). Names come from SCHEMA, never user input. */

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestLeaveAction } from "@/app/actions/attendance";
 import { toast } from "@/components/Toaster";
-import { leaveLabel, type LeaveReq, type LeaveType } from "@/lib/leave";
+import { leaveLabel, type LeaveType } from "@/lib/leave-labels";
+import type { LeaveReq } from "@/lib/leave";
 
 const STATUS_CLS: Record<string, string> = { approved: "p-good", rejected: "p-bad", pending: "p-warn" };
 const TYPES: { key: LeaveType; label: string }[] = [

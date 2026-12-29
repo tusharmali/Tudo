@@ -8,17 +8,16 @@
 import { config } from "dotenv";
 config({ path: ".env.local" });
 config({ path: ".env" });
-import { neon } from "@neondatabase/serverless";
+import { query } from "../lib/db";
 import { SCHEMA } from "../lib/schema";
 
-const sql = neon(process.env.DATABASE_URL!);
 const qi = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 async function main() {
   for (const [tab, colsU] of Object.entries(SCHEMA)) {
     const cols = colsU as string[];
     // Which columns already exist on this table?
-    const existing = (await sql.query(
+    const existing = (await query(
       `select column_name from information_schema.columns where table_name = $1`,
       [tab],
     )) as { column_name: string }[];
@@ -29,7 +28,7 @@ async function main() {
     }
     for (const c of cols) {
       if (have.has(c)) continue;
-      await sql.query(`alter table ${qi(tab)} add column if not exists ${qi(c)} text not null default ''`);
+      await query(`alter table ${qi(tab)} add column if not exists ${qi(c)} text not null default ''`);
       console.log(`+ ${tab}.${c}`);
     }
   }

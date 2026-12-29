@@ -9,7 +9,7 @@ compatibility_date = "2026-12-01"
 crons = ["*/5 * * * *"]
 
 [vars]
-TUDO_CRON_URL = "https://hi-tudo.vercel.app/api/cron/reminders"
+TUDO_CRON_URL = "https://tudo.ch-staging.space/api/cron/reminders"
 
 # CRON_SECRET is a secret, not a var — set it with:
 #   npx wrangler secret put CRON_SECRET

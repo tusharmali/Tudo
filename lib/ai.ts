@@ -5,10 +5,10 @@ const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 // Tried in order until one returns content. Spread across providers so a
 // single provider's shared-pool rate limit doesn't kill the whole feature.
 const FALLBACK_MODELS = [
-  "openai/gpt-oss-20b:free",
-  "nvidia/nemotron-nano-9b-v2:free",
+  "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
-  "nvidia/nemotron-3-super-120b-a12b:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 
 export function aiEnabled(): boolean {

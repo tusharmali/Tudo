@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { setMoodAction } from "@/app/actions/mood";
-import { MOODS, moodMeta } from "@/lib/mood";
+import { MOODS, moodMeta } from "@/lib/mood-options";
 import { toast } from "@/components/Toaster";
 
 /** 1-tap daily mood check. Shows the emoji row until logged, then a calm

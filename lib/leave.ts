@@ -1,17 +1,10 @@
 import { allRows, appendRow, updateWhere, genId, todayStr } from "./db";
+import type { LeaveType, LeaveStatus } from "./leave-labels";
 
-export type LeaveType = "leave" | "wfh" | "half" | "short";
-export type LeaveStatus = "pending" | "approved" | "rejected";
-
-/** leave = full day off · wfh = work from home · half = half-day leave
- *  (portion in `half`) · short = leaving early / urgency. half & short are
- *  partial-day, so they don't lock attendance. */
-export function leaveLabel(type: string, half = ""): string {
-  if (type === "wfh") return "WFH";
-  if (type === "half") return half === "first" ? "Half day (1st)" : half === "second" ? "Half day (2nd)" : "Half day";
-  if (type === "short") return "Early out";
-  return "Leave";
-}
+// Client-safe types + leaveLabel live in ./leave-labels (no db import) so
+// client components can use them. Re-exported here for server-side callers.
+export { leaveLabel } from "./leave-labels";
+export type { LeaveType, LeaveStatus } from "./leave-labels";
 
 export interface LeaveReq {
   id: string;

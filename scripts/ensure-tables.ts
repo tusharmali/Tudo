@@ -6,17 +6,16 @@
 import { config } from "dotenv";
 config({ path: ".env.local" });
 config({ path: ".env" });
-import { neon } from "@neondatabase/serverless";
+import { query } from "../lib/db";
 import { SCHEMA } from "../lib/schema";
 
-const sql = neon(process.env.DATABASE_URL!);
 const qi = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 async function main() {
   for (const [tab, colsU] of Object.entries(SCHEMA)) {
     const cols = colsU as string[];
     const colDefs = cols.map((c) => `${qi(c)} text not null default ''`).join(", ");
-    await sql.query(`create table if not exists ${qi(tab)} (__rowid bigserial primary key, ${colDefs})`);
+    await query(`create table if not exists ${qi(tab)} (__rowid bigserial primary key, ${colDefs})`);
     console.log(`ok: ${tab}`);
   }
   console.log("DONE ✓");

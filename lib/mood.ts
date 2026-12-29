@@ -5,25 +5,11 @@
  * read, not surveillance.
  */
 import { allRows, appendRow, updateWhere, genId, todayStr, type Row } from "./db";
+import { MOODS, moodMeta, type MoodOption } from "./mood-options";
 
-export interface MoodOption {
-  key: string;
-  emoji: string;
-  label: string;
-  score: number; // 1 (low) … 5 (great), for averaging
-}
-
-export const MOODS: MoodOption[] = [
-  { key: "great", emoji: "😄", label: "Great", score: 5 },
-  { key: "good", emoji: "🙂", label: "Good", score: 4 },
-  { key: "okay", emoji: "😐", label: "Okay", score: 3 },
-  { key: "low", emoji: "😕", label: "Low", score: 2 },
-  { key: "stressed", emoji: "😣", label: "Stressed", score: 1 },
-];
-
-export function moodMeta(key: string): MoodOption | undefined {
-  return MOODS.find((m) => m.key === key);
-}
+// Client-safe options (MOODS / moodMeta / MoodOption) live in ./mood-options
+// (no db import). Re-exported here for existing server-side callers.
+export { MOODS, moodMeta, type MoodOption } from "./mood-options";
 
 interface MoodRow {
   id: string;

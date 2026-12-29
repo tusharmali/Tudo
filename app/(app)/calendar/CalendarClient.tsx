@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { setWorkDayAction } from "@/app/actions/workcal";
 import { decideLeaveAction } from "@/app/actions/attendance";
 import { toast } from "@/components/Toaster";
-import { leaveLabel } from "@/lib/leave";
+import { leaveLabel } from "@/lib/leave-labels";
 
 type Entry = { id: string; userId: string; name: string; color: string; dept: string; type: string; half: string; from: string; to: string; reason: string; status: "approved" | "pending" };
 const leavePill = (t: string) => (t === "wfh" ? "p-sky" : t === "half" || t === "short" ? "p-peri" : "p-bad");
