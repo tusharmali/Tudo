@@ -294,7 +294,7 @@ export default function Shell({ user, isOwner = false, children }: { user: Sessi
     }
     return "Tudo";
   })();
-  const mobileTitle = onHome ? `${greeting}, ${first}` : screenTitle;
+  const mobileTitle = onHome ? `Hi, ${first}` : screenTitle;
 
   // Everything the ⌘K quick switcher can jump to — the nav items this person can
   // reach, plus their personal pages.

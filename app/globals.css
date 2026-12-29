@@ -650,8 +650,14 @@ body { overscroll-behavior-y: none; }
   border-color: var(--glass-edge); box-shadow: var(--glass-spec), 0 24px 60px -28px rgba(0,0,0,.7);
 }
 @media (max-width: 640px) {
-  .hero { padding: 18px; gap: 16px; border-radius: 22px; }
-  .hero-ring, .hero-ring svg { width: 88px; height: 88px; }
-  .hero-ring .hr-num { font-size: 23px; }
+  .hero { padding: 16px; gap: 14px; border-radius: 20px; }
+  .hero-eyebrow { font-size: 10.5px; letter-spacing: .07em; }
+  .hero-title { font-size: 20px; margin: 4px 0; line-height: 1.12; }
+  .hero-sub { font-size: 12.5px; }
+  .hero-cta { margin-top: 12px; }
+  .hero-cta.btn { padding: 10px 16px; font-size: 13.5px; }
+  .hero-ring, .hero-ring svg { width: 74px; height: 74px; }
+  .hero-ring .hr-num { font-size: 19px; }
+  .hero-ring .hr-lbl { font-size: 8px; letter-spacing: .02em; margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-ring-draw .hr-prog { animation: none; stroke-dashoffset: var(--hr-off); } }
