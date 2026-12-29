@@ -126,6 +126,12 @@ body {
   .g-4 {
     grid-template-columns: 1fr !important;
   }
+  /* Dashboard stat tiles read better 2-up on phones (app-like, less scroll). */
+  .dashwrap .g-4 {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px;
+  }
+  .hero { gap: 14px; }
   .g-2 {
     grid-template-columns: 1fr !important;
   }

@@ -26,6 +26,7 @@ import TeamMood from "./TeamMood";
 import ProfileNudge from "./ProfileNudge";
 import BreakControl from "@/components/BreakControl";
 import type { User } from "@/lib/types";
+import type { CSSProperties } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,19 @@ export default async function DashboardPage() {
         ? "Checked in today 🎉"
         : "Check in to keep it alive";
 
+  // ---------- Hero: the dashboard's focal "today" moment ----------
+  const niceDate = new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const heroTitle = myLeave.onLeave ? "Enjoy your day off" : myAtt?.checkIn ? "You're checked in" : "Let's start your day";
+  const heroSub = myLeave.onLeave
+    ? "Attendance is paused — see you tomorrow."
+    : myAtt?.checkIn
+      ? `${open} task${open === 1 ? "" : "s"} open · ${done} done today`
+      : "Mark your attendance to kick things off.";
+  const heroCta = !myAtt?.checkIn && !myLeave.onLeave ? { href: "/attendance", label: "Check in" } : { href: "/updates", label: "Open today's plan" };
+  const HERO_CIRC = 326.726; // 2πr, r = 52
+  const heroFrac = Math.max(0, Math.min(1, streak.days / 7));
+  const heroRingStyle = { "--hr-len": `${HERO_CIRC}px`, "--hr-off": `${HERO_CIRC * (1 - heroFrac)}px` } as CSSProperties;
+
   // The non-personal "card 4" (release / dept link) reused in My view.
   const card4 = canSeeReleases ? (
     <Link href="/releases" className="stat tint-peach">
@@ -211,6 +225,27 @@ export default async function DashboardPage() {
 
   return (
     <>
+      <section className="hero">
+        <div className="hero-main">
+          <div className="hero-eyebrow">{niceDate}</div>
+          <h1 className="hero-title">{heroTitle}</h1>
+          <div className="hero-sub">{heroSub}</div>
+          <Link href={heroCta.href} className="btn btn-primary hero-cta">{heroCta.label}</Link>
+        </div>
+        <div className="hero-side">
+          <div className="hero-ring hero-ring-draw" style={heroRingStyle}>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle className="hr-track" cx="60" cy="60" r="52" fill="none" strokeWidth="10" />
+              <circle className="hr-prog" cx="60" cy="60" r="52" fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={HERO_CIRC} />
+            </svg>
+            <div className="hr-center">
+              <div className="hr-num">{streak.days}</div>
+              <div className="hr-lbl">{streak.days === 0 ? "Start a streak" : "Day streak"}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {!myAtt?.checkIn && !myLeave.onLeave && <CheckInPrompt wfhApproved={myLeave.wfhApproved} locationExempt={myExempt} remote={user.remote === "true"} />}
 
       {onShift && (
