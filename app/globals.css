@@ -11,6 +11,7 @@
   --ink: #2b2a3a; --ink-soft: #6c6a82; --ink-faint: #9c9ab2;
   --line: #e9e8f3; --line-soft: #f0eff8;
   --accent: #7178dd; --accent-ink: #5a61ce; --accent-wash: #ecedfb; --accent-wash-2: #e2e3f8;
+  --brand-dot: #3fd8b6; --brand-tile: #12151c;
   --mint: #5dbba0; --mint-wash: #e4f5ef;
   --blush: #de7c9a; --blush-wash: #fbe8ee;
   --peach: #d99a5b; --peach-wash: #fbeedd;
@@ -571,4 +572,44 @@ body { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) {
   .nav-progress.on::before { animation: none; left: 0; width: 100%; opacity: .6; }
   .route-fade { animation: none; }
+}
+
+/* ---------- Brand mark (Orbit) ---------- */
+.tudo-mark { display: block; flex: none; border-radius: 23%; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 32%, transparent); }
+.tudo-mark .tm-track { stroke: color-mix(in srgb, var(--accent) 24%, #2b3350); }
+.tudo-mark .tm-prog  { stroke: var(--accent); }
+.tudo-mark .tm-dotbg { fill: var(--brand-tile); }
+.tudo-mark .tm-dot   { fill: var(--brand-dot); }
+
+/* ---------- Launch splash (animated logo reveal) ---------- */
+.splash {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+  background:
+    radial-gradient(60vw 60vh at 50% 32%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    #0a0a0d;
+  opacity: 1; animation: splash-out .55s ease 1.3s forwards;
+}
+.splash-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.splash-word {
+  font-family: var(--round); font-weight: 800; font-size: 30px; letter-spacing: -.03em;
+  color: #eef1fb; opacity: 0; transform: translateY(8px);
+  animation: splash-word .6s cubic-bezier(.2,.9,.25,1) .7s forwards;
+}
+/* ring draws itself in */
+.tudo-mark-anim .tm-prog { stroke-dashoffset: 95; animation: tm-draw .95s cubic-bezier(.4,0,.2,1) .15s forwards; }
+.tudo-mark-anim .tm-track { opacity: 0; animation: tm-fade .5s ease .1s forwards; }
+.tudo-mark-anim .tm-dot,
+.tudo-mark-anim .tm-dotbg { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; animation: tm-pop .5s cubic-bezier(.2,1.3,.4,1) .9s forwards; }
+@keyframes tm-draw { to { stroke-dashoffset: 0; } }
+@keyframes tm-fade { to { opacity: 1; } }
+@keyframes tm-pop  { to { transform: scale(1); opacity: 1; } }
+@keyframes splash-word { to { opacity: 1; transform: none; } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .tudo-mark-anim .tm-prog { animation: none; stroke-dashoffset: 0; }
+  .tudo-mark-anim .tm-track,
+  .tudo-mark-anim .tm-dot,
+  .tudo-mark-anim .tm-dotbg { animation: none; opacity: 1; transform: none; }
+  .splash-word { animation: none; opacity: 1; transform: none; }
+  .splash { animation: splash-out .4s ease 1s forwards; }
 }

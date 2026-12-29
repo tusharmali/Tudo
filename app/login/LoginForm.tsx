@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { login, verifyOtp } from "@/app/actions/auth";
+import { TudoMark } from "@/components/Logo";
 
 export default function LoginForm({ next, resetDone = false }: { next: string; resetDone?: boolean }) {
   const [loginState, loginAction, loginPending] = useActionState(login, undefined);
@@ -15,8 +16,8 @@ export default function LoginForm({ next, resetDone = false }: { next: string; r
     return (
       <form className="login-card" action={verifyAction}>
         <div className="brand">
-          <div className="brand-mark">T</div>
-          <div className="brand-name">Tudo</div>
+          <TudoMark size={38} />
+          <div className="brand-name">tudo</div>
         </div>
         <h1>Check your email</h1>
         <p className="sub">We sent a 6-digit code to {email || "your email"}.</p>
@@ -60,8 +61,8 @@ export default function LoginForm({ next, resetDone = false }: { next: string; r
   return (
     <form className="login-card" action={loginAction}>
       <div className="brand">
-        <div className="brand-mark">T</div>
-        <div className="brand-name">Tudo</div>
+        <TudoMark size={38} />
+        <div className="brand-name">tudo</div>
       </div>
       <h1>
         Everything your team

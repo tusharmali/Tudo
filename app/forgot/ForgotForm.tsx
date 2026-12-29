@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { requestReset, confirmReset } from "@/app/actions/auth";
+import { TudoMark } from "@/components/Logo";
 
 export default function ForgotForm() {
   const [reqState, reqAction, reqPending] = useActionState(requestReset, undefined);
@@ -15,8 +16,8 @@ export default function ForgotForm() {
     return (
       <form className="login-card" action={confAction}>
         <div className="brand">
-          <div className="brand-mark">T</div>
-          <div className="brand-name">Tudo</div>
+          <TudoMark size={38} />
+          <div className="brand-name">tudo</div>
         </div>
         <h1>Set a new password</h1>
         <p className="sub">
@@ -65,8 +66,8 @@ export default function ForgotForm() {
   return (
     <form className="login-card" action={reqAction}>
       <div className="brand">
-        <div className="brand-mark">T</div>
-        <div className="brand-name">Tudo</div>
+        <TudoMark size={38} />
+        <div className="brand-name">tudo</div>
       </div>
       <h1>Forgot your password?</h1>
       <p className="sub">Enter your email and we&apos;ll send you a code to reset it.</p>

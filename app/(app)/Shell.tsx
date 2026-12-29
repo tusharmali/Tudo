@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
 import NotificationBell from "@/components/NotificationBell";
 import Appearance from "@/components/Appearance";
+import { TudoMark } from "@/components/Logo";
+import Splash from "@/components/Splash";
 import RouteFade from "@/components/RouteFade";
 import CommandPalette, { type CmdItem } from "@/components/CommandPalette";
 import PresenceBar from "@/components/PresenceBar";
@@ -323,11 +325,12 @@ export default function Shell({ user, isOwner = false, children }: { user: Sessi
 
   return (
     <div className={`app${collapsed ? " collapsed" : ""}`}>
+      <Splash />
       <div className={`nav-progress${navTo ? " on" : ""}`} aria-hidden />
       <aside className="sidebar">
         <div className="side-brand">
-          <div className="brand-mark">T</div>
-          <div className="brand-name">Tudo</div>
+          <TudoMark size={36} />
+          <div className="brand-name">tudo</div>
           <button type="button" className="side-collapse" onClick={toggleCollapse} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? "»" : "«"}
           </button>
